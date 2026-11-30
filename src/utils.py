@@ -74,6 +74,14 @@ class StopRequested(BaseException):
     由 Farm() 最外层统一捕获并执行收尾.
     """
 
+class TaskAborted(BaseException):
+    """可预期的任务错误(例如画质设置导致选项无法识别).
+
+    抛出位置已用 logger.error 向用户说明了原因, 这里只需要中止任务,
+    不需要输出调用堆栈. 继承 BaseException, 避免被各处的 except Exception
+    当成普通错误吞掉. 由 Farm() 最外层统一捕获并执行收尾.
+    """
+
 def Sleep(t=1):
     # 原实现: time.sleep(t)
     # 等价性: 停止信号未设置时, Event.wait(timeout=t) 会一直阻塞到超时并返回 False,
@@ -404,7 +412,31 @@ def GetImageLanguageCandidates():
             candidates.append(lang)
     return candidates
 
+# 模板图片内存缓存: {(LANGUAGE_GAME, shortPathOfTarget): ndarray}
+# 首次加载后常驻内存, 后续直接取用, 避免重复读盘和解码.
+TEMPLATE_IMAGE_CACHE = {}
+# 已加载过的图片名集合, 用于记录哪些图片已经加载
+LOADED_TEMPLATE_IMAGES = set()
+
+def IsTemplateImageLoaded(shortPathOfTarget):
+    return (LANGUAGE_GAME, shortPathOfTarget) in TEMPLATE_IMAGE_CACHE
+
+def ClearTemplateImageCache():
+    TEMPLATE_IMAGE_CACHE.clear()
+    LOADED_TEMPLATE_IMAGES.clear()
+
+def _CacheTemplateImage(shortPathOfTarget, img):
+    TEMPLATE_IMAGE_CACHE[(LANGUAGE_GAME, shortPathOfTarget)] = img
+    LOADED_TEMPLATE_IMAGES.add(shortPathOfTarget)
+    return img
+
 def LoadTemplateImage(shortPathOfTarget):
+    cache_key = (LANGUAGE_GAME, shortPathOfTarget)
+    cached = TEMPLATE_IMAGE_CACHE.get(cache_key)
+    if cached is not None:
+        logger.debug(f"使用缓存图片: {shortPathOfTarget}")
+        return cached
+
     logger.debug(f"加载图片: {shortPathOfTarget}")
     image_filename = f"{shortPathOfTarget}.png"
     candidates = GetImageLanguageCandidates()
@@ -416,7 +448,7 @@ def LoadTemplateImage(shortPathOfTarget):
                 logger.warning(f"图片 {shortPathOfTarget} 在语言 '{lang}' 下找到，但在当前语言 '{LANGUAGE_GAME}' 下未找到。")
             img = LoadImage(resource_path)
             if img is not None:
-                return img
+                return _CacheTemplateImage(shortPathOfTarget, img)
 
     mod_candidates = [
         os.path.join("images", image_filename),  # mod/images/...
@@ -428,7 +460,7 @@ def LoadTemplateImage(shortPathOfTarget):
             logger.debug(f"在 mod 中找到图片: {mod_path}")
             img = LoadImage(mod_path)
             if img is not None:
-                return img
+                return _CacheTemplateImage(shortPathOfTarget, img)
 
     raise FileNotFoundError(f"图片 {shortPathOfTarget} 不可用")
 

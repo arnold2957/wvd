@@ -874,24 +874,6 @@
         ]
     },
 
-    "DOL_PLUS":{
-        "_TYPE":"dungeon",
-        "questName":"[矿石]光洞plus-地图全开",
-        "questName_en_US": "[Ore] Den of Light whole map",
-        "questCategory": "矿石",
-        "questCategory_en_US": "Ore",
-        "_EOT":[
-            ["town","EOT"],
-            ["L1","DOL"],
-            ["L2","DOLB1F"]
-        ],
-        "_TARGETINFOLIST":
-        [
-            ["chest_auto"],
-            ["position", "左下", [34,1078]]
-        ]
-    },
-
     "DOS":{
         "_TYPE":"dungeon",
         "questName":"[矿石]水洞(银/特/上)",

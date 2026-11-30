@@ -1250,8 +1250,6 @@ def Factory():
         Quit = "quit"
     def ShouldEmulatorRestart():
         """是否到了定时强制重启模拟器的时间点."""
-        if not setting.ACTIVE_RESTART_EMU:
-            return False
         interval = setting.MAXIMUM_TIME_INTERVALS_BETWEEN_RESTARTING_EMU
         if not interval or interval <= 0:
             return False
@@ -1687,7 +1685,7 @@ def Factory():
                     if not (CheckIf(screen,"ambush") and CheckIf(screen,"ignore")):
                         logger.error(_("错误. 无法进行善恶切换. 只能匹配善恶选项其中之一. 请确保画质设置为\"中\"(速度优先)."))
                         SaveImage(screen,prefix="善恶")
-                        raise RuntimeError
+                        raise TaskAborted
                     # KARMA_ADJUST_REMAINING 是仍需调整的善恶点数:
                     #   正数 -> 选"无视" (+1), 负数 -> 选"伏击" (-2).
                     #   到 0 即维持现状; 维持时若为 0, 先伏击(-2)并记 +2,
@@ -2572,17 +2570,22 @@ def Factory():
                                 Sleep(1)
                                 lastscreen = ScreenShot()
 
-                            if not Press(CheckIf(lastscreen,tar,[[720,250,150,180]])):
-                                Press(CheckIf(lastscreen,"mapflag"))
+                            if not CheckIf(lastscreen,"map_up_arrow",[[745, 402, 33, 30]]):
+                                logger.info("快捷菜单没有打开.")
                                 Press([762,346]) # 认为是没有展开菜单
-                                Sleep(1)
+                                Sleep(2)
                                 lastscreen = ScreenShot()
-                                if not Press(CheckIf(lastscreen,tar,[[720,250,150,180]])):
+                                if not CheckIf(lastscreen,"map_up_arrow",[[745, 402, 33, 30]]):
                                     return None # 如果我们两次检测失败, 认为发生了异常
 
                             if tar == "chest_auto":
-                                if not CheckIf(MinusImage(lastscreen,90,90,90),"chest_auto_minus",[[811,340, 41, 30]]): # 精确匹配按钮是否可用
+                                if not CheckIf(MinusImage(lastscreen,90,90,90),"chest_auto_minus",[[811,340, 41, 30]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
                                     logger.info('宝箱按钮不可用.')
+                                    return DungeonState.Map
+
+                            if tar == "mark_auto":
+                                if not CheckIf(MinusImage(lastscreen,90,90,90),"mark_auto_minus",[[728, 323, 66, 70]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
+                                    logger.info('自动移动按钮不可用.')
                                     return DungeonState.Map
                                 
                             if tar in ["mark_auto","chest_auto"]:
@@ -2759,8 +2762,7 @@ def Factory():
                         # RestartableSequenceExecution 捕获后会重跑 lambda; 此时时间戳
                         # 已被刷新, ShouldEmulatorRestart() 返回 False, 不会重复重启.
                         RestartableSequenceExecution(
-                            lambda: restartGame(force_restart_EMU=True)
-                            if ShouldEmulatorRestart() else None)
+                            lambda: restartGame(force_restart_EMU=True))
 
                         # 模拟器重启后游戏回到标题界面, 重新做状态识别.
                         state = None
@@ -4053,6 +4055,11 @@ def Factory():
         except StopRequested:
             # 停止信号可能从任意一层循环抛出, 在这里统一收尾.
             logger.info(_("任务已停止."))
+            if setting._FINISHINGCALLBACK:
+                setting._FINISHINGCALLBACK()
+        except TaskAborted:
+            # 可预期的错误, 具体原因已由抛出位置记录, 这里不输出调用堆栈.
+            logger.info(_("任务已中止."))
             if setting._FINISHINGCALLBACK:
                 setting._FINISHINGCALLBACK()
     return Farm
