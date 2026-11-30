@@ -1,8 +1,8 @@
 {
-  "version": "3.3.3",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.3",
-  "md5": "4aa089ac3c56d69c985b4b74ac75f8ae",
-  "release_date": "2026-11-30 07:31:41",
-  "notes": "现在模板图片加载后会存放于内存中, 以避免反复加载.\n对没有打开快捷宝箱等按钮的折叠菜单现在有了更加精确的检查.\n现在会匹配自动标记按钮不可用(比如在暴风雪里). 如果自动标记按钮也不可用, 会和自动宝箱按钮一样, 尝试退出地下城.\n删除了光洞plus. 正在考虑逐个删除这些矿石洞.\n修复了如果关闭住宿, 不会触发每x个小时自动重启一次的功能.\n修复了当遇到善恶事件的两个善恶按钮不能同时匹配而报错中止时, 中止理由被调用堆栈刷掉的问题. 现在不会打印调用堆栈了.",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.3/wvd_3.3.3.7z"
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.4/wvd_3.3.4.7z",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.4",
+  "release_date": "2026-11-30 07:49:49",
+  "md5": "e934d911a16721a7f59d5f3c2299632e",
+  "version": "3.3.4",
+  "notes": "修复了没有按自动宝箱或者自动标记等自动按钮的问题."
 }
