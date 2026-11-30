@@ -2587,6 +2587,9 @@ def Factory():
                                 if not CheckIf(MinusImage(lastscreen,90,90,90),"mark_auto_minus",[[728, 323, 66, 70]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
                                     logger.info('自动移动按钮不可用.')
                                     return DungeonState.Map
+
+                            Press(CheckIf(ScreenShot(),tar))
+                            Sleep(1)
                                 
                             if tar in ["mark_auto","chest_auto"]:
                                 lastscreen = ScreenShot()
