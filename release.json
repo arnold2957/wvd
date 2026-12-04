@@ -1,8 +1,8 @@
 {
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.5",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.5/wvd_3.3.5.7z",
-  "md5": "27bd6a30fc75388af3222ea43bf85c10",
-  "notes": "加入了基利昂sp.",
-  "release_date": "2026-12-04 13:31:03",
-  "version": "3.3.5"
+  "notes": "修复了定时重启会反复重启的问题.",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.6",
+  "md5": "89f8c834cbf09325d000222834cf8253",
+  "version": "3.3.6",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.6/wvd_3.3.6.7z",
+  "release_date": "2026-12-04 14:27:50"
 }
