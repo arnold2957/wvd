@@ -1,8 +1,8 @@
 {
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.4/wvd_3.3.4.7z",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.4",
-  "release_date": "2026-11-30 07:49:49",
-  "md5": "e934d911a16721a7f59d5f3c2299632e",
-  "version": "3.3.4",
-  "notes": "修复了没有按自动宝箱或者自动标记等自动按钮的问题."
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.5",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.5/wvd_3.3.5.7z",
+  "md5": "27bd6a30fc75388af3222ea43bf85c10",
+  "notes": "加入了基利昂sp.",
+  "release_date": "2026-12-04 13:31:03",
+  "version": "3.3.5"
 }
