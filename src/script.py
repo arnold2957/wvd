@@ -1250,6 +1250,8 @@ def Factory():
         Quit = "quit"
     def ShouldEmulatorRestart():
         """是否到了定时强制重启模拟器的时间点."""
+        if not setting.ACTIVE_RESTART_EMU:
+            return False
         interval = setting.MAXIMUM_TIME_INTERVALS_BETWEEN_RESTARTING_EMU
         if not interval or interval <= 0:
             return False
@@ -2765,7 +2767,8 @@ def Factory():
                         # RestartableSequenceExecution 捕获后会重跑 lambda; 此时时间戳
                         # 已被刷新, ShouldEmulatorRestart() 返回 False, 不会重复重启.
                         RestartableSequenceExecution(
-                            lambda: restartGame(force_restart_EMU=True))
+                            lambda: restartGame(force_restart_EMU=True)
+                            if ShouldEmulatorRestart() else None)
 
                         # 模拟器重启后游戏回到标题界面, 重新做状态识别.
                         state = None
