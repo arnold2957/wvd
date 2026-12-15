@@ -1325,9 +1325,15 @@
               </div>
               <div class="control"><label class="switch"><input type="checkbox" id="dailySupply" data-config="GET_DAILY_SUPPLY"><span class="track"></span></label></div>
             </div>
+            <div class="row">
+              <div class="label">定时检查公会派遣
+                <small>每 4 小时在回城时自动进入公会检查派遣状态，完成后自动再次派遣。</small>
+              </div>
+              <div class="control"><label class="switch"><input type="checkbox" id="guildDispatchCheck" data-config="ACTIVE_GUILD_DISPATCH_CHECK"><span class="track"></span></label></div>
+            </div>
             <div class="hint">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-              <span>启用后，脚本会在回城时自动领取每日任务奖励与公会补给；每日补给每天只领取一次。</span>
+              <span>启用后，脚本会在回城时自动领取每日任务奖励与公会补给，并定时检查公会派遣；每日补给每天只领取一次，公会派遣每 4 小时检查一次。</span>
             </div>
           </div>
 
@@ -2017,6 +2023,7 @@
     RE_ASSEMBLE_PARTY_INTERVAL: (v) => { const el = $("#reassembleInterval"); if (el) el.value = v == null ? 6 : v; },
     ACTIVE_DAILY_MISSION: (v) => { const el = $("#dailyMission"); if (el) el.checked = !!v; },
     GET_DAILY_SUPPLY: (v) => { const el = $("#dailySupply"); if (el) el.checked = !!v; },
+    ACTIVE_GUILD_DISPATCH_CHECK: (v) => { const el = $("#guildDispatchCheck"); if (el) el.checked = !!v; },
     ACTIVE_DIGGING: (v) => { const el = $("#zeroDigging"); if (el) el.checked = !!v; },
     ACTIVE_BEG_MONEY: (v) => { const el = $("#zeroBegMoney"); if (el) el.checked = !!v; },
     ACTIVE_FISHING: (v) => { const el = $("#zeroFishing"); if (el) el.checked = !!v; },
