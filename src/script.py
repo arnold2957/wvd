@@ -1267,7 +1267,7 @@ def Factory():
             position = pos
 
         if position is not None:
-            FindCoordsOrElseExecuteFallbackAndWait("daily/mission",[position],1)
+            FindCoordsOrElseExecuteFallbackAndWait("daily/mission",[position],2)
             while pos:=CheckIf(ScreenShot(),"daily/notice_mission_large",[[801, 630, 17, 17]]):
                 Press(pos)
                 Sleep(3)

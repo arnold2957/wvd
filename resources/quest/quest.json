@@ -40,8 +40,8 @@
         "_TYPE":"dungeon",
         "questName":"[妖精]水路船一(前导任务)",
         "questName_en_US": "[Faerie] Waterway Ship 1 (Lead)",
-        "questCategory": "最新任务",
-        "questCategory_en_US": "WHATS NEW",
+        "questCategory": "妖精",
+        "questCategory_en_US": "Faerie",
         "_TARGETINFOLIST":[
             ["mark_auto"],
             ["leaveDung"]
@@ -60,8 +60,8 @@
         "_TYPE":"dungeon",
         "questName":"[妖精]水路船一(后续任务)",
         "questName_en_US": "[Faerie] Waterway Ship 1 (After)",
-        "questCategory": "最新任务",
-        "questCategory_en_US": "WHATS NEW",
+        "questCategory": "妖精",
+        "questCategory_en_US": "Faerie",
         "_TARGETINFOLIST":[
             ["stair_lounge","左上",[292,394]],
             ["stair_shiphold","左上",[292,394]],
@@ -98,8 +98,8 @@
         "_TYPE":"dungeon",
         "questName":"[妖精]要塞八层门口(前导任务)",
         "questName_en_US": "[Faerie] Fortress Zone 8 (Lead)",
-        "questCategory": "最新任务",
-        "questCategory_en_US": "WHATS NEW",
+        "questCategory": "妖精",
+        "questCategory_en_US": "Faerie",
         "_TARGETINFOLIST":[
             ["mark_auto"],
             ["position","左下",[453,865]],
@@ -120,8 +120,8 @@
         "_TYPE":"dungeon",
         "questName":"[妖精]要塞八层陷阱(后续任务)",
         "questName_en_US": "[Faerie] Fortress Zone 8 Trap (After)",
-        "questCategory": "最新任务",
-        "questCategory_en_US": "WHATS NEW",
+        "questCategory": "妖精",
+        "questCategory_en_US": "Faerie",
         "_TARGETINFOLIST":[
             ["stair_fortress1f","左上",[720,395]],
             ["position","左下",[453,865]],
@@ -367,6 +367,24 @@
         "_TIPS":"本任务作者[@XX](不出矮人王100意志好个体不改名)\n1. 进入雪地-“教会区域”，设置唯一标记点，位置为X=26, Y=6\n2. 该脚本需要较高练度，特定角色，特定技能，不解决装备，角色和配队导致的不稳定刷取流程。\n3. （可选）查看如何全自动挂机白巨人视频教程，现在马上三连关注该UP：\n【辟邪除妖】XX教你如何全自动无伤带走教会红色白巨人 思路分享 巫术 Wizardry Variants Daphne】 https://www.bilibili.com/video/BV1jqjw6CEWX/\n\nAuthor: [@XX]\n1. Go to the DeepSnow Hinterland. - \"Church area\" and set a single marker at X=26, Y=6.\n2. This script requires high investment plus specific characters and skills; it does not fix unstable runs caused by equipment, characters or party composition.\n3. (Optional) Video tutorial on fully automatic Giant farming (in Chinese): https://www.bilibili.com/video/BV1jqjw6CEWX/"
     },
 
+    "RRT":{
+        "_TYPE":"dungeon",
+        "questName":"[宝箱]红岩宫 入口",
+        "questName_en_US": "[Chest] Red Rock Temple Entrance",
+        "questCategory": "最新任务",
+        "questCategory_en_US": "WHATS NEW",
+        "_TARGETINFOLIST":[
+            ["chest_auto"],
+            ["leaveDung"]
+        ],
+        "_EOT":
+        [
+            ["town","world"],
+            ["worldmap","RRT/RRT","input swipe 200 500 20 500",[500,1100]],
+            ["L1","RRT/entrance","RRT/RRT"]
+        ],
+        "_RTT": ["City_RoyalCityLuknalia","input swipe 500 1350 800 1350",[500,1100]]
+    },
     
     "FFXI-1F-elite":{
         "_TYPE":"dungeon",
@@ -893,6 +911,15 @@
             ["DOS_quit"]
         ]
     },
+    
+    "fishing":{
+        "questName":"钓鱼",
+        "questName_en_US": "Fishing(test) - close",
+        "questCategory": "钓鱼",
+        "questCategory_en_US": "FISHING",
+        "_TYPE":"quest",
+        "_TIPS": "目前已支持回城拿鱼饵等功能.\n但请注意:\n只会拿去仓库中存在的鱼饵, 脚本不会购买鱼饵.\n目前只支持从主城和钓鱼界面启动. 其他界面无法使用.\n\nReturning to town to fetch bait is now supported.\nNote the following:\nOnly bait already in storage is used; the script will not buy bait.\nThis task can currently only be started from the main city or the fishing interface; other screens will not work."
+    },
 
     "LMG-GT":{
         "_TYPE":"dungeon",
@@ -1046,14 +1073,7 @@
         "questCategory_en_US": "Chapter 1,2 and 3",
         "_TYPE":"quest"
     },
-    "fishing":{
-        "questName":"钓鱼(测试)-近端",
-        "questName_en_US": "Fishing(test) - close",
-        "questCategory": "最新任务",
-        "questCategory_en_US": "WHATS NEW",
-        "_TYPE":"quest",
-        "_TIPS": "目前已支持回城拿鱼饵等功能.\n但请注意:\n只会拿去仓库中存在的鱼饵, 脚本不会购买鱼饵.\n目前只支持从主城和钓鱼界面启动. 其他界面无法使用.\n\nReturning to town to fetch bait is now supported.\nNote the following:\nOnly bait already in storage is used; the script will not buy bait.\nThis task can currently only be started from the main city or the fishing interface; other screens will not work."
-    },
+
     "test":
     {
         "questName":"测试任务",
