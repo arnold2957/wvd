@@ -1,8 +1,8 @@
 {
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.7/wvd_3.3.7.7z",
-  "version": "3.3.7",
-  "release_date": "2026-12-15 13:08:16",
-  "md5": "463b385e3c07a0ae2acde37655b9dae6",
-  "notes": "修复了雪巨人任务等只有一个mark_auto的任务, 遇到串楼层后不会进行串楼层的判定的情况.\n现在当楼层中没有标记时会退出地下城.\n新增了4个小时的自动接收派遣任务. 目前仅支持中文版, 且不支持无法再次派遣的情况, 以及其他可能问题. (因为没有对应截图. 欢迎提供截图!~)",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.7"
+  "version": "3.3.8",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.8/wvd_3.3.8.7z",
+  "release_date": "2026-12-17 16:22:44",
+  "md5": "21dc80996e1383d96c81719a5309daad",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.8",
+  "notes": "添加了英文版的再次派遣功能.\n新增了新洞\"红岩宫\"任务.\nffxi2F现在使用全新的楼层检测图片.([@灵冰])\n调整了部分任务的类别.\n修复了自动完成每日任务时可能会多次点击并进入购买通行证界面的问题."
 }
