@@ -1259,12 +1259,14 @@ def Factory():
         last = runtimeContext.RESTART_EMU_TIMESTAMP
         return last is not None and (time.time() - last >= interval * 3600)
     def GetDailyMissionReward():
-        FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave"],1)
+        FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1],[1,1]],1)
         position = None
+        if CheckIf(ScreenShot(),"daily/notice_mission",[[719, 1471, 10, 10]]):
+            Press([60, 1530])
+            Sleep(1)
         if pos:=CheckIf(ScreenShot(),"daily/notice_mission",[[870, 1045, 10, 10]]):
             position = pos
-        if pos:=CheckIf(ScreenShot(),"daily/notice_mission",[[719, 1471, 10, 10]]):
-            position = pos
+        
 
         if position is not None:
             FindCoordsOrElseExecuteFallbackAndWait("daily/mission",[position],2)
@@ -1272,7 +1274,7 @@ def Factory():
                 Press(pos)
                 Sleep(3)
                 FindCoordsOrElseExecuteFallbackAndWait("daily/mission",[1,1],1)
-        FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave"],1)
+        FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1],[1,1]],1)
 
     def ShouldGetDailySupply():
         """是否到了领取补给的时间点."""
@@ -1284,7 +1286,7 @@ def Factory():
     
     def GetDailySupply():
         def _get_daily_supply():
-            FindCoordsOrElseExecuteFallbackAndWait("Edit",["guild",[1,1]],1)
+            FindCoordsOrElseExecuteFallbackAndWait("Edit",["guild",[1,1],[1,1]],1)
             if pos:=CheckIf(ScreenShot(),"daily/notice",[[176, 941, 19, 19]]):
                 FindCoordsOrElseExecuteFallbackAndWait("daily/supply",[pos],1)
                 if pos1:=CheckIf(ScreenShot(),"daily/notice",[[282, 732, 19, 19]]):
@@ -1297,7 +1299,7 @@ def Factory():
                 logger.info(_("每日补给已领取完毕."))
         RestartableSequenceExecution(
             lambda: _get_daily_supply(),
-            lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave"],1),
+            lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1],[1,1]],1),
             )
         
         utc9_ts = time.time() + 9 * 3600
@@ -1316,7 +1318,7 @@ def Factory():
 
         def _check_guild_dispatch():
             # 1. 进入 guild, 直到能看到 Edit 界面
-            FindCoordsOrElseExecuteFallbackAndWait("Edit", ["guild", [1, 1]], 1)
+            FindCoordsOrElseExecuteFallbackAndWait("Edit", ["guild", [1, 1], [1, 1]], 1)
             Sleep(1)
 
             # 2. 检查特定小区域的像素
@@ -1331,11 +1333,11 @@ def Factory():
             Press(pos)
 
             # 4. 等待并检测特定区域的文字
-            FindCoordsOrElseExecuteFallbackAndWait(["Edit","Inn"], [[1, 1], "dispatch_again"], 1)
+            FindCoordsOrElseExecuteFallbackAndWait(["Edit","Inn"], [[1, 1], [1, 1], "dispatch_again"], 1)
 
         RestartableSequenceExecution(
             lambda: _check_guild_dispatch(),
-            lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn", ["return", "leave"], 1),
+            lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn", ["return","leave",[1,1],[1,1]], 1),
         )
 
         runtimeContext.GUILD_DISPATCH_CHECK_TIMESTAMP = time.time()
@@ -1355,13 +1357,13 @@ def Factory():
             RestartableSequenceExecution(
                         lambda: FindCoordsOrElseExecuteFallbackAndWait("PartyManagementTitle",["PartyManagement","Edit","guild",[1,1]],1),
                         lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("ok",[[137,290],"AssembleParty"],1)),
-                        lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave"],1)
+                        lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1],[1,1]],1)
                 )
         else:
             RestartableSequenceExecution(
                         lambda: FindCoordsOrElseExecuteFallbackAndWait("PartyManagementTitle",["PartyManagement","Edit","guild",[1,1]],1),
                         lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("ok",[partyName,"AssembleParty"],1)),
-                        lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave"],1)
+                        lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1],[1,1]],1)
                             )
 
     def DungeonCompletionCounter():
@@ -4064,6 +4066,9 @@ def Factory():
                             Sleep(0.02)
                     DeviceShell(f"input motionevent UP 243 1200")
             case "test":
+                for _ in range(10):
+                    Press([724, 1468])
+                    Sleep(3)
                 pass
                     
         ##########################
