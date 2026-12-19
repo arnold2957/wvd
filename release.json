@@ -1,8 +1,8 @@
 {
-  "version": "3.3.8",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.8/wvd_3.3.8.7z",
-  "release_date": "2026-12-17 16:22:44",
-  "md5": "21dc80996e1383d96c81719a5309daad",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.8",
-  "notes": "添加了英文版的再次派遣功能.\n新增了新洞\"红岩宫\"任务.\nffxi2F现在使用全新的楼层检测图片.([@灵冰])\n调整了部分任务的类别.\n修复了自动完成每日任务时可能会多次点击并进入购买通行证界面的问题."
+  "release_date": "2026-12-19 16:13:36",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.9/wvd_3.3.9.7z",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.9",
+  "version": "3.3.9",
+  "md5": "0a52f5a063965a5134bae34d4b2d7c49",
+  "notes": "修复了每日任务流程无法从重启后继续的问题.\n修复了每日任务会点到通行证页面的问题."
 }
