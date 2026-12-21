@@ -1,5 +1,6 @@
 from ppadb.client import Client as AdbClient
 from utils import *
+from vision import *
 from enum import Enum
 import os
 import subprocess
@@ -126,7 +127,7 @@ class RuntimeContext:
     TASK_STEP_INDEX = 0
     REASSEMBLE_PARTY_PERIOD_INDEX = 0
     RESTART_EMU_TIMESTAMP = None # 上次启动/重启模拟器的时间戳.
-    GUILD_DISPATCH_CHECK_TIMESTAMP = None # 上次执行工会蓝色区域检查的时间戳.
+    GUILD_DISPATCH_CHECK_TIMESTAMP = None # 上次执行工会派遣检查的时间戳.
     _SKIP_SCREENSHOT_WARNING = False # 截图返回是否包含错误代码.
 
     @staticmethod
@@ -191,14 +192,15 @@ class TargetInfo:
 
     @roi.setter
     def roi(self, value):
+        return_value = copy.deepcopy(value)
         if value == "default":
-            value = [[0,0,900,1600],[0,0,900,208],[0,1265,900,335],[0,636,137,222],[763,636,137,222], [336,208,228,77],[336,1168,228,97]]
+            return_value = [[0,0,900,1600],[0,0,900,208],[0,1265,900,335],[0,636,137,222],[763,636,137,222], [336,208,228,77],[336,1168,228,97]]
         if self.target == "chest":
-            if value == None:
-                value = [[0,0,900,1600]]
-            value += [[0,0,900,208],[0,1265,900,335],[0,636,137,222],[763,636,137,222], [336,208,228,77],[336,1168,228,97]]
+            if return_value == None:
+                return_value = [[0,0,900,1600]]
+            return_value = return_value + [[0,0,900,208],[0,1265,900,335],[0,636,137,222],[763,636,137,222], [336,208,228,77],[336,1168,228,97]]
 
-        self._roi = value
+        self._roi = return_value
 ##################################################################
 def LoadQuest(farmtarget):
     logger.debug(f"读取任务{farmtarget}")
@@ -521,46 +523,6 @@ def CheckAndRecoverDevice(setting : FarmConfig, runtimeContext: RuntimeContext, 
     
     return None
 ##################################################################
-def CutRoI(screenshot, roi):
-    """
-    screenshot: 输入图像
-    roi: 列表，第一个元素是 (x, y, w, h) 作为main_rect，后续元素是需要涂黑的矩形
-    返回: 只包含 main_rect 区域的图像，其中与其他 RoI 重叠的部分已被涂黑
-    """
-    if roi is None or len(roi) == 0:
-        return screenshot
-
-    # 第一个是 main_rect，其余是需要涂黑的区域
-    main_rect = roi[0]
-    other_rects = roi[1:] if len(roi) > 1 else []
-
-    img_h, img_w = screenshot.shape[:2]
-
-    # 在原图上直接涂黑其他 RoI（注意边界裁剪）
-    for rect in other_rects:
-        x, y, w, h = rect
-        x_start = max(0, x)
-        y_start = max(0, y)
-        x_end = min(img_w, x + w)
-        y_end = min(img_h, y + h)
-
-        if x_start < x_end and y_start < y_end:
-            screenshot[y_start:y_end, x_start:x_end] = 0
-
-    # 裁剪出 roi1 区域
-    x1, y1, w1, h1 = main_rect
-    x1_start = max(0, x1)
-    y1_start = max(0, y1)
-    x1_end = min(img_w, x1 + w1)
-    y1_end = min(img_h, y1 + h1)
-
-    if x1_start >= x1_end or y1_start >= y1_end:
-        logger.error("错误:roi1范围无效.")
-        return screenshot  # 无效 roi1，返回原图
-
-    main_img = screenshot[y1_start:y1_end, x1_start:x1_end].copy()
-    return main_img
-##################################################################
 def Factory():
     setting =  None
     quest = None
@@ -754,302 +716,6 @@ def Factory():
 
                 Sleep(1)
 
-    def _check(screenImage, template, roi = None, outputMatchResult = False, shortPathOfTarget = None):
-        screenshot = screenImage.copy()
-        if (screenshot is None) or (screenshot.size == 0) or (bool(np.all(screenshot == screenshot[0, 0]))):
-            logger.debug(_("截图数据无效"))
-            return None, 0
-        pos = None
-        search_area = CutRoI(screenshot, roi)
-        try:
-            result = cv2.matchTemplate(search_area, template, cv2.TM_CCOEFF_NORMED)
-        except Exception as e:
-                logger.error("{a}".format(a=e))
-                logger.info("{a}".format(a=e))
-                if isinstance(e, (cv2.error)):
-                    logger.info(_("cv2异常."))
-                    # SaveImage(screenshot,"cv2异常")
-                    return None, 0
-
-        underscore, max_val, underscore, max_loc = cv2.minMaxLoc(result)
-
-        if outputMatchResult:
-            SaveImage(search_area,prefix = f"check_origin_{shortPathOfTarget}")
-            cv2.rectangle(search_area, max_loc, (max_loc[0] + template.shape[1], max_loc[1] + template.shape[0]), (0, 255, 0), 1)
-            SaveImage(search_area,prefix = f"check_matched_{shortPathOfTarget}")
-
-        if roi is None or len(roi) == 0:
-            pos=[max_loc[0] + template.shape[1]//2,
-                 max_loc[1] + template.shape[0]//2]
-        else:
-            pos=[roi[0][0] + max_loc[0] + template.shape[1]//2,
-                 roi[0][1] + max_loc[1] + template.shape[0]//2]
-        return pos,max_val
-    def CheckIf(screenImage, shortPathOfTarget, roi = None, outputMatchResult = False):
-        pos, max_val = _check(screenImage, LoadTemplateImage(shortPathOfTarget), roi, outputMatchResult,shortPathOfTarget)
-
-        if max_val < 0.8:
-            logger.debug(_("匹配失败: {a}的匹配程度为{b:.2f}%, 不足阈值.".format(a=shortPathOfTarget, b=max_val*100)))
-            return None
-        else:
-            logger.debug(_("匹配成功: {a}的匹配程度为{b:.2f}%, 位于{c}.".format(a=shortPathOfTarget, b=max_val*100,c=pos)))
-            return pos
-    def CheckHow(screenImage, shortPathOfTarget, roi = None, outputMatchResult = False):
-        pos, max_val = _check(screenImage, LoadTemplateImage(shortPathOfTarget), roi, outputMatchResult,shortPathOfTarget)
-
-        logger.debug(_("匹配检测: {a}的匹配程度为{b:.2f}%, 位于{c}.".format(a=shortPathOfTarget,b=max_val*100, c=pos)))
-        return max_val
-    def CheckIf_MultiRect(screenImage, shortPathOfTarget):
-        template = LoadTemplateImage(shortPathOfTarget)
-        screenshot = screenImage
-        result = cv2.matchTemplate(screenshot, template, cv2.TM_CCOEFF_NORMED)
-
-        threshold = 0.8
-        ys, xs = np.where(result >= threshold)
-        h, w = template.shape[:2]
-        rectangles = list([])
-
-        for (x, y) in zip(xs, ys):
-            rectangles.append([x, y, w, h])
-            rectangles.append([x, y, w, h]) # 复制两次, 这样groupRectangles可以保留那些单独的矩形.
-        rectangles, underscore = cv2.groupRectangles(rectangles, groupThreshold=1, eps=0.5)
-        pos_list = []
-        for rect in rectangles:
-            x, y, rw, rh = rect
-            center_x = x + rw // 2
-            center_y = y + rh // 2
-            pos_list.append([center_x, center_y])
-            # cv2.rectangle(screenshot, (x, y), (x + w, y + h), (0, 255, 0), 2)
-        # cv2.imwrite("Matched_Result.png", screenshot)
-        return pos_list
-    def CheckIf_FocusCursor(screenImage, shortPathOfTarget):
-        template = LoadTemplateImage(shortPathOfTarget)
-        screenshot = screenImage
-        result = cv2.matchTemplate(screenshot, template, cv2.TM_CCOEFF_NORMED)
-
-        threshold = 0.80
-        underscore, max_val, underscore, max_loc = cv2.minMaxLoc(result)
-        logger.debug(_("搜索到疑似{a}, 匹配程度:{b:.2f}%".format(a=shortPathOfTarget, b=max_val*100)))
-        if max_val >= threshold:
-            if max_val<=0.9:
-                logger.debug(_("警告: {a}的匹配程度超过了80%但不足90%".format(a=shortPathOfTarget)))
-
-            cropped = screenshot[max_loc[1]:max_loc[1]+template.shape[0], max_loc[0]:max_loc[0]+template.shape[1]]
-            SIZE = 15 # size of cursor 光标就是这么大
-            left = (template.shape[1] - SIZE) // 2
-            right =  left+ SIZE
-            top = (template.shape[0] - SIZE) // 2
-            bottom =  top + SIZE
-            midimg_scn = cropped[top:bottom, left:right]
-            miding_ptn = template[top:bottom, left:right]
-            # SaveImage(midimg_scn,"miding_scn.png", )
-            # SaveImage(miding_ptn,"miding_ptn.png")
-            gray1 = cv2.cvtColor(midimg_scn, cv2.COLOR_BGR2GRAY)
-            gray2 = cv2.cvtColor(miding_ptn, cv2.COLOR_BGR2GRAY)
-            mean_diff = cv2.absdiff(gray1, gray2).mean()/255
-            logger.debug(_("中心匹配检查:{a:.2f}".format(a=mean_diff)))
-
-            if mean_diff<0.2:
-                return True
-        return False
-    def CheckIf_ReachPosition(screenImage,targetInfo : TargetInfo):
-        screenshot = screenImage
-        position = targetInfo.roi
-        position = [max(33, min(position[0], 866)), max(33, min(position[1], 1566))]
-        cropped = screenshot[position[1]-33:position[1]+33, position[0]-33:position[0]+33]
-
-        for i in range(4):
-            pos, max_val = _check(cropped, LoadTemplateImage(f"cursor_{i}"))
-
-            logger.debug(_("目标格搜索{a}, 匹配程度:{b:.2f}%".format(a=position, b=max_val*100)))
-            if max_val > 0.8:
-                logger.debug(_("已达到检测阈值."))
-                return None 
-        return position
-    def CheckIf_throughStair(screenImage,targetInfo : TargetInfo):
-        stair_img = ["stair_up","stair_down","stair_teleport"]
-        screenshot = screenImage
-        position = targetInfo.roi
-        cropped = screenshot[position[1]-33:position[1]+33, position[0]-33:position[0]+33]
-        threshold = 0.8
-        
-        if (targetInfo.target not in stair_img):
-            # 验证楼层
-            pos, max_val = _check(screenshot, LoadTemplateImage(targetInfo.target))
-
-            logger.debug(_("搜索楼层标识{a}, 匹配程度:{b:.2f}%".format(a=targetInfo.target,b=max_val*100)))
-            if max_val > threshold:
-                logger.info(_("楼层正确, 判定为已通过"))
-                return None
-            return position
-            
-        else: #equal: targetInfo.target IN stair_img
-            pos, max_val = _check(cropped, LoadTemplateImage(targetInfo.target))
-
-            logger.debug(_("搜索楼梯{a}, 匹配程度:{b:.2f}%".format(a=targetInfo.target, b=max_val*100)))
-            if max_val > threshold:
-                logger.info(_("判定为楼梯存在, 尚未通过."))
-                return position
-            return None
-    def CheckIf_harkenStair(screenImage,targetInfo: TargetInfo):
-        screenshot = screenImage
-        target = targetInfo.target
-        correctStair = targetInfo.roi
-        threshold = 0.80
-
-        isInCorrectStair = True
-
-        if (correctStair != None) and isinstance(correctStair, str) and correctStair.startswith('stair_'):
-            pos, max_val = _check(screenshot, LoadTemplateImage(correctStair))
-
-            logger.debug(_("楼层验证中, 目标楼层标识{a}, 匹配程度:{b:.2f}%".format(a=correctStair,b=max_val*100)))
-            if max_val > threshold:
-                logger.info(_("楼层验证判定通过, 当前处于正确楼层."))
-                isInCorrectStair = True
-            else:
-                isInCorrectStair = False
-        
-        if not isInCorrectStair:
-            logger.info(_("目前处于错误的楼层中, 可能是由于错误点击导致的, 开始全地图搜索哈肯."))
-            pos = StateMap_FindSwipeClick(TargetInfo('harken', None, None))
-            if pos == None:
-                pos = StateMap_FindSwipeClick(TargetInfo('Bharken', None, None))
-            return pos
-        if isInCorrectStair:
-            pos, max_val = _check(screenshot, LoadTemplateImage(target))
-
-            logger.debug(_("哈肯搜索, 目标{a}, 匹配程度:{b:.2f}%".format(a=target,b=max_val*100)))
-            if max_val > threshold:
-                logger.info(_("哈肯搜索, 已找到哈肯."))
-                return pos
-            return None
-
-    def CheckFloorName(screenImage, template_name, errorThreshold=0.1):
-        """
-        检查 screen 固定区域(150, 65, 600, 50)的楼层名是否与 template 匹配。
-        - template 尺寸必须与 RoI 一致(600x50), 否则直接跳过。
-        - 对每个模板做两次比较(取误差率较小者):
-            * 缩放前: 模板原图 -> 灰度 -> Otsu 二值化 -> 与 RoI 逐像素比较。
-            * 缩放后: 模板宽度 600->613(高度不变) -> 左删6列、右删7列
-                    -> 灰度 -> Otsu 二值化 -> 与 RoI 逐像素比较。
-        - 误差率 <= errorThreshold(默认 7.5%) 判定通过。
-        - template_name 可以是 str, 也可以是 [str]; 列表时匹配任一即通过。
-        """
-        screenshot = screenImage.copy()
-        if (screenshot is None) or (screenshot.size == 0) or (bool(np.all(screenshot == screenshot[0, 0]))):
-            logger.error(_("截图数据无效, 跳过楼层检测."))
-            return True
-
-        # 固定 RoI: x=150, y=65, w=600, h=50
-        search_area = CutRoI(screenshot, [[150, 65, 600, 50]])
-
-        # 统一成列表处理
-        if isinstance(template_name, str):
-            template_names = [template_name]
-        else:
-            template_names = list(template_name)
-
-        if not template_names:
-            logger.error(_("模板名列表为空, 跳过楼层检测."))
-            return True
-
-        # 灰度化 RoI(只需一次)
-        screen_gray = cv2.cvtColor(search_area, cv2.COLOR_BGR2GRAY) if search_area.ndim == 3 else search_area
-
-        # 二值化 RoI(Otsu 自动阈值, 只需一次)
-        not_use, screen_bin = cv2.threshold(screen_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-
-        # ---- 缩放参数 ----
-        NEW_WIDTH = 613             # 放大后的宽度
-        CROP_LEFT = 6               # 左边删掉的列数
-        CROP_RIGHT = 7              # 右边删掉的列数
-
-        best_rate = 1.0
-        best_name = None
-        best_stage = None           # "缩放前" 或 "缩放后"
-
-        for name in template_names:
-            template = LoadTemplateImage(name)
-
-            # template 尺寸必须与 RoI 一致
-            if template is None or search_area.shape[:2] != template.shape[:2]:
-                logger.error(_("模板[{n}]尺寸与RoI不一致: RoI={a}, template={b}, 跳过该模板".format(
-                    n=name,
-                    a=search_area.shape[:2],
-                    b=(template.shape[:2] if template is not None else None))))
-                continue
-
-            # ---------- 第一次比较: 缩放前 ----------
-            template_gray = cv2.cvtColor(template, cv2.COLOR_BGR2GRAY) if template.ndim == 3 else template
-            not_use, template_bin = cv2.threshold(template_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-
-            h = min(screen_bin.shape[0], template_bin.shape[0])
-            w = min(screen_bin.shape[1], template_bin.shape[1])
-            a = screen_bin[:h, :w]
-            b = template_bin[:h, :w]
-            rate_before = int(np.count_nonzero(a != b)) / a.size
-
-            # ---------- 第二次比较: 缩放后 ----------
-            th, tw = template.shape[:2]
-            scaled = cv2.resize(template, (NEW_WIDTH, th), interpolation=cv2.INTER_LINEAR)
-            scaled = scaled[:, CROP_LEFT:NEW_WIDTH - CROP_RIGHT]      # 左删6、右删7 -> 600 宽
-            scaled_gray = cv2.cvtColor(scaled, cv2.COLOR_BGR2GRAY) if scaled.ndim == 3 else scaled
-            not_use, scaled_bin = cv2.threshold(scaled_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-
-            h2 = min(screen_bin.shape[0], scaled_bin.shape[0])
-            w2 = min(screen_bin.shape[1], scaled_bin.shape[1])
-            a2 = screen_bin[:h2, :w2]
-            b2 = scaled_bin[:h2, :w2]
-            rate_after = int(np.count_nonzero(a2 != b2)) / a2.size
-
-            # 取两次中误差更小的
-            if rate_after < rate_before:
-                name_best_rate = rate_after
-                name_best_stage = "缩放后"
-            else:
-                name_best_rate = rate_before
-                name_best_stage = "缩放前"
-
-            # 记录全局最佳(便于失败时打日志)
-            if name_best_rate < best_rate:
-                best_rate = name_best_rate
-                best_name = name
-                best_stage = name_best_stage
-
-            # 只要有一个模板通过即可
-            if name_best_rate <= errorThreshold:
-                logger.debug(_("楼层名匹配成功: 模板[{n}], 阶段[{s}], 错误率{r:.2f}%.".format(
-                    n=name, s=name_best_stage, r=name_best_rate * 100)))
-                return True
-
-        # 全部未通过
-        if best_name is None:
-            logger.info(_("楼层名匹配失败: 所有模板均因尺寸不一致被跳过."))
-        else:
-            logger.info(_("楼层名匹配失败: 最佳模板[{n}], 阶段[{s}], 错误率{r:.2f}%, 超过阈值{c:.0f}%.".format(
-                n=best_name,
-                s=best_stage,
-                r=best_rate * 100,
-                c=errorThreshold * 100)))
-            SaveImage(search_area, prefix="failed_floor_check")
-            SaveImage(screenshot, prefix="failed_floor_check_full")
-
-        return False
-    def CheckIf_fastForwardOff(screenImage):
-        position = [240,1490]
-        template =  LoadTemplateImage(f"fastforward_off")
-        screenshot =  screenImage
-        cropped = screenshot[position[1]-50:position[1]+50, position[0]-50:position[0]+50]
-        
-        result = cv2.matchTemplate(cropped, template, cv2.TM_CCOEFF_NORMED)
-        underscore, max_val, underscore, max_loc = cv2.minMaxLoc(result)
-        threshold = 0.80
-        pos=[position[0]+max_loc[0] - cropped.shape[1]//2, position[1]+max_loc[1] -cropped.shape[0]//2]
-
-        if max_val > threshold:
-            logger.info(_("快进未开启, 即将开启.{a}".format(a=pos)))
-            return pos
-        return None
     def Press(pos):
         if pos!=None:
             DeviceShell(f"input tap {pos[0]} {pos[1]}")
@@ -1057,12 +723,7 @@ def Factory():
         return False
     def PressReturn():
         DeviceShell("input keyevent KEYCODE_BACK")
-    def WrapImage(image,r,g,b):
-        scn_b = image * np.array([b, g, r])
-        return np.clip(scn_b, 0, 255).astype(np.uint8)
-    def MinusImage(image,r,g,b):
-        scn_b = image - np.array([b, g, r])
-        return np.clip(scn_b, 0, 255).astype(np.uint8)
+
     def TryPressRetry(scn):
         if Press(CheckIf(scn,"startdownload")):
             logger.info(_("开始下载……"))
@@ -1258,6 +919,7 @@ def Factory():
             return False
         last = runtimeContext.RESTART_EMU_TIMESTAMP
         return last is not None and (time.time() - last >= interval * 3600)
+
     def GetDailyMissionReward():
         FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1],[1,1]],1)
         position = None
@@ -1275,7 +937,6 @@ def Factory():
                 Sleep(3)
                 FindCoordsOrElseExecuteFallbackAndWait("daily/mission",[1,1],1)
         FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1],[1,1]],1)
-
     def ShouldGetDailySupply():
         """是否到了领取补给的时间点."""
         if not setting.GET_DAILY_SUPPLY:
@@ -1283,7 +944,6 @@ def Factory():
         utc9_ts = time.time() + 9 * 3600
         today = int(utc9_ts // 86400)
         return getattr(ShouldGetDailySupply, "_last_day", None) != today
-    
     def GetDailySupply():
         def _get_daily_supply():
             FindCoordsOrElseExecuteFallbackAndWait("Edit",["guild",[1,1],[1,1]],1)
@@ -1305,17 +965,14 @@ def Factory():
         utc9_ts = time.time() + 9 * 3600
         today = int(utc9_ts // 86400)
         ShouldGetDailySupply._last_day = today
-
-    def ShouldCheckGuildBlue():
-        """是否到了每4小时检查工会蓝色区域的时间点."""
+    def ShouldCheckGuildDispatch():
+        """是否到了每4小时检查工会派遣的时间点."""
         if not setting.ACTIVE_GUILD_DISPATCH_CHECK:
             return False
         interval = 4 * 3600
         last = runtimeContext.GUILD_DISPATCH_CHECK_TIMESTAMP
         return last is None or (time.time() - last >= interval)
-
-    def CheckGuildBlue():
-
+    def CheckGuildDispatch():
         def _check_guild_dispatch():
             # 1. 进入 guild, 直到能看到 Edit 界面
             FindCoordsOrElseExecuteFallbackAndWait("Edit", ["guild", [1, 1], [1, 1]], 1)
@@ -1323,7 +980,7 @@ def Factory():
 
             # 2. 检查特定小区域的像素
             scn = ScreenShot()
-            pos = CheckIf(scn, "guild_dispatch_complete", [579, 346, 20, 20])
+            pos = CheckIf(scn, "guild_dispatch_complete", [[579, 346, 20, 20]])
 
             if not pos:
                 logger.info(_("工会派遣未完成."))
@@ -1340,8 +997,7 @@ def Factory():
             lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn", ["return","leave",[1,1],[1,1]], 1),
         )
 
-        runtimeContext.GUILD_DISPATCH_CHECK_TIMESTAMP = time.time()
-        
+        runtimeContext.GUILD_DISPATCH_CHECK_TIMESTAMP = time.time()  
     def ShouldReassembleParty():
         """是否到了定时重置队伍的时间点."""
         if not setting.RE_ASSEMBLE_PARTY:
@@ -1399,7 +1055,6 @@ def Factory():
         if StopAfterRunEvent.is_set():
             logger.info(_("本次执行完毕, 按设置停止任务."))
             GlobalStopEvent.set()
-
     def DefaultSummaryDict():
         return {
                 "total_time": round(runtimeContext._TOTALTIME, 2),
@@ -1454,7 +1109,6 @@ def Factory():
         Press(pos)
         Sleep(1)
         FindCoordsOrElseExecuteFallbackAndWait(["Inn","openworldmap","dungFlag"],[target,press_any_key],1)
-    
     def TeleportFromDungeonToCity(target, swipe=None, press_any_key = [550,1]):
         nonlocal runtimeContext
         if Path(target).name.startswith("EVENT_"):
@@ -1485,7 +1139,7 @@ def Factory():
         Press(pos)
         Sleep(1)
         FindCoordsOrElseExecuteFallbackAndWait(["Inn","openworldmap","dungFlag"],[target,press_any_key],1)
-        
+
     def CursedWheelTimeLeap(target="GhostsOfYore", CSC_symbol=None,CSC_setting = None, chapter = "cursedwheel_impregnableFortress"):
         # CSC_symbol: 是否开启因果? 如果开启因果, 将用这个作为是否点开ui的检查标识
         # CSC_setting: 默认会先选择不接所有任务. 这个列表中储存的是想要打开的因果.
@@ -1638,7 +1292,7 @@ def Factory():
                         or ShouldReassembleParty()                          # 定时重置队伍
                         or ShouldGetDailySupply()                           # 每日补给
                         or ShouldEmulatorRestart()                          # 定时重启模拟器
-                        or ShouldCheckGuildBlue()                           # 定时检查工会蓝色区域
+                        or ShouldCheckGuildDispatch()                       # 定时检查工会派遣
                     ):
                     FindCoordsOrElseExecuteFallbackAndWait("Inn",["return",[1,1]],1)
                     return State.Inn,DungeonState.Quit, screen
@@ -1670,7 +1324,7 @@ def Factory():
                         or ShouldReassembleParty()
                         or ShouldGetDailySupply()
                         or ShouldEmulatorRestart()
-                        or ShouldCheckGuildBlue()
+                        or ShouldCheckGuildDispatch()
                     ):
                     Press(pos)
                     if quest._RTT:
@@ -1858,8 +1512,8 @@ def Factory():
             runtimeContext.REASSEMBLE_PARTY_PERIOD_INDEX = int(runtimeContext._TOTALTIME // (interval * 3600))
         if ShouldGetDailySupply():
             GetDailySupply()
-        if ShouldCheckGuildBlue():
-            CheckGuildBlue()
+        if ShouldCheckGuildDispatch():
+            CheckGuildDispatch()
         if setting.ACTIVE_DAILY_MISSION:
             GetDailyMissionReward()
         if not runtimeContext._MEET_CHEST_OR_COMBAT:
@@ -2175,6 +1829,33 @@ def Factory():
                 runtimeContext.CURRENT_STRATEGY["skill_settings"].clear()
 
         return
+    def StateMap_CheckFloorTarget(screenImage, targetInfo: TargetInfo):
+        """处理楼层相关目标: 楼梯目标(stair_*)与哈肯(harken/Bharken).
+        return = None: 视为已通过或未找到; return = [x,y]: 视为需要点击的坐标.
+        """
+        target = os.path.basename(os.path.normpath(targetInfo.target))
+
+        if target.startswith("stair"):
+            logger.info(_("当前目标: 楼梯{a}".format(a=targetInfo.target)))
+            if CheckIf_StairName(screenImage, targetInfo.target):
+                logger.info(_("楼层正确, 判定为已通过"))
+                return None
+            return targetInfo.roi
+
+        # 哈肯: targetInfo.roi 为期望楼层标识(如 stair_*)时先校验楼层
+        floorKey = targetInfo.roi if (isinstance(targetInfo.roi, str) and targetInfo.roi.startswith("stair_")) else None
+        if not CheckIf_StairName(screenImage, floorKey):
+            logger.info(_("目前处于错误的楼层中, 可能是由于错误点击导致的, 开始全地图搜索哈肯."))
+            pos = StateMap_FindSwipeClick(TargetInfo('harken', None, None))
+            if pos is None:
+                pos = StateMap_FindSwipeClick(TargetInfo('Bharken', None, None))
+            return pos
+
+        pos = CheckIf(screenImage, targetInfo.target)
+        if pos is not None:
+            logger.info(_("哈肯搜索, 已找到哈肯."))
+        return pos
+
     def StateMap_FindSwipeClick(targetInfo : TargetInfo):
         ### return = None: 视为没找到, 大约等于目标点结束.
         ### return = [x,y]: 视为找到, [x,y]是坐标.
@@ -2191,16 +1872,13 @@ def Factory():
                 DeviceShell(f"input swipe {swipeDir[0]} {swipeDir[1]} {swipeDir[2]} {swipeDir[3]}")
                 Sleep(2)
                 scn = ScreenShot()
-            
+
             targetPos = None
             if target == "position":
                 logger.info(_("当前目标: 地点{a}".format(a=roi)))
                 targetPos = CheckIf_ReachPosition(scn,targetInfo)
-            elif target in ['harken','Bharken']:
-                targetPos = CheckIf_harkenStair(scn,targetInfo)
-            elif os.path.basename(os.path.normpath(target)).startswith("stair"):
-                logger.info(_("当前目标: 楼梯{a}".format(a=target)))
-                targetPos = CheckIf_throughStair(scn,targetInfo)
+            elif target in ['harken','Bharken'] or os.path.basename(os.path.normpath(target)).startswith("stair"):
+                targetPos = StateMap_CheckFloorTarget(scn,targetInfo)
             else:
                 logger.info(_("搜索{a}...".format(a=target)))
                 if targetPos:=CheckIf(scn,target,roi):
@@ -2255,7 +1933,7 @@ def Factory():
             return None,"FAIL" # 发生了其他错误
 
         if quest._FloorCheck is not None:
-            if not CheckFloorName(map,quest._FloorCheck):
+            if not CheckIf_StairName(map,quest._FloorCheck):
                 logger.error("楼层错误.")
                 return None, "WRONGFLOOR"
 
@@ -2928,80 +2606,81 @@ def Factory():
                         },
                         summary_events=dict(getattr(runtimeContext, "_EVENT_COUNTERS", {}) or {}),
                     )
-            case "fordraig":
-                quest._SPECIALDIALOGOPTION = ["fordraig/thedagger","fordraig/InsertTheDagger"]
-                while 1:
-                    if GlobalStopEvent.is_set():
-                        raise StopRequested()
-                    runtimeContext._COUNTERDUNG += 1
-                    setting._SYSTEMAUTOCOMBAT = True
-                    starttime = time.time()
-                    logger.info(_("第一步: 诅咒之旅..."))
-                    RestartableSequenceExecution(
-                        lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("cursedWheel",["ruins",[1,1]],1)),
-                        lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("Fordraig/Leap",["specialRequest",[1,1]],1)),
-                        lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("OK","leap",1)),
-                        )
-                    Sleep(15)
+            # 毕竟是1.0版本的标志性任务, 代码就留着吧.
+            # case "fordraig":
+            #     quest._SPECIALDIALOGOPTION = ["fordraig/thedagger","fordraig/InsertTheDagger"]
+            #     while 1:
+            #         if GlobalStopEvent.is_set():
+            #             raise StopRequested()
+            #         runtimeContext._COUNTERDUNG += 1
+            #         setting._SYSTEMAUTOCOMBAT = True
+            #         starttime = time.time()
+            #         logger.info(_("第一步: 诅咒之旅..."))
+            #         RestartableSequenceExecution(
+            #             lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("cursedWheel",["ruins",[1,1]],1)),
+            #             lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("Fordraig/Leap",["specialRequest",[1,1]],1)),
+            #             lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("OK","leap",1)),
+            #             )
+            #         Sleep(15)
 
-                    RestartableSequenceExecution(
-                        lambda: logger.info(_("第二步: 领取任务.")),
-                        lambda: StateAcceptRequest("fordraig/RequestAccept",[350,180])
-                        )
+            #         RestartableSequenceExecution(
+            #             lambda: logger.info(_("第二步: 领取任务.")),
+            #             lambda: StateAcceptRequest("fordraig/RequestAccept",[350,180])
+            #             )
 
-                    logger.info(_("第三步: 进入地下城."))
-                    TeleportFromCityToWorldLocation("fordraig/labyrinthOfFordraig","input swipe 450 150 500 150")
-                    Press(FindCoordsOrElseExecuteFallbackAndWait("fordraig/Entrance",["fordraig/labyrinthOfFordraig",[1,1]],1))
-                    FindCoordsOrElseExecuteFallbackAndWait("dungFlag",["fordraig/Entrance","GotoDung",[1,1]],1)
+            #         logger.info(_("第三步: 进入地下城."))
+            #         TeleportFromCityToWorldLocation("fordraig/labyrinthOfFordraig","input swipe 450 150 500 150")
+            #         Press(FindCoordsOrElseExecuteFallbackAndWait("fordraig/Entrance",["fordraig/labyrinthOfFordraig",[1,1]],1))
+            #         FindCoordsOrElseExecuteFallbackAndWait("dungFlag",["fordraig/Entrance","GotoDung",[1,1]],1)
 
-                    logger.info(_("第四步: 陷阱."))
-                    RestartableSequenceExecution(
-                        lambda:StateDungeon([
-                            TargetInfo("position","左上",[721,448]),
-                            TargetInfo("position","左上",[720,608])]), # 前往第一个陷阱
-                        lambda:FindCoordsOrElseExecuteFallbackAndWait("dungFlag","return",1), # 关闭地图
-                        lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("fordraig/TryPushingIt",["input swipe 100 250 800 250",[400,800],[400,800],[400,800]],1)), # 转向来开启机关
-                        )
-                    logger.info("已完成第一个陷阱.")
+            #         logger.info(_("第四步: 陷阱."))
+            #         RestartableSequenceExecution(
+            #             lambda:StateDungeon([
+            #                 TargetInfo("position","左上",[721,448]),
+            #                 TargetInfo("position","左上",[720,608])]), # 前往第一个陷阱
+            #             lambda:FindCoordsOrElseExecuteFallbackAndWait("dungFlag","return",1), # 关闭地图
+            #             lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("fordraig/TryPushingIt",["input swipe 100 250 800 250",[400,800],[400,800],[400,800]],1)), # 转向来开启机关
+            #             )
+            #         logger.info("已完成第一个陷阱.")
 
-                    RestartableSequenceExecution(
-                        lambda:StateDungeon([
-                            TargetInfo("stair_down","左上",[721,236]),
-                            TargetInfo("position","左下", [240,921])]), #前往第二个陷阱
-                        lambda:FindCoordsOrElseExecuteFallbackAndWait("dungFlag","return",1), # 关闭地图
-                        lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("fordraig/TryPushingIt",["input swipe 100 250 800 250",[400,800],[400,800],[400,800]],1)), # 转向来开启机关
-                        )
-                    logger.info(_("已完成第二个陷阱."))
+            #         RestartableSequenceExecution(
+            #             lambda:StateDungeon([
+            #                 TargetInfo("stair_down","左上",[721,236]),
+            #                 TargetInfo("position","左下", [240,921])]), #前往第二个陷阱
+            #             lambda:FindCoordsOrElseExecuteFallbackAndWait("dungFlag","return",1), # 关闭地图
+            #             lambda:Press(FindCoordsOrElseExecuteFallbackAndWait("fordraig/TryPushingIt",["input swipe 100 250 800 250",[400,800],[400,800],[400,800]],1)), # 转向来开启机关
+            #             )
+            #         logger.info(_("已完成第二个陷阱."))
 
-                    RestartableSequenceExecution(
-                        lambda:StateDungeon([
-                            TargetInfo("position","左下",[33,1238]),
-                            TargetInfo("stair_down","左下",[453,1027]),
-                            TargetInfo("position","左下",[187,1027]),
-                            TargetInfo("stair_teleport","左下",[80,1026])
-                            ]), #前往第三个陷阱
-                        )
-                    logger.info(_("已完成第三个陷阱."))
+            #         RestartableSequenceExecution(
+            #             lambda:StateDungeon([
+            #                 TargetInfo("position","左下",[33,1238]),
+            #                 TargetInfo("stair_down","左下",[453,1027]),
+            #                 TargetInfo("position","左下",[187,1027]),
+            #                 TargetInfo("stair_teleport","左下",[80,1026])
+            #                 ]), #前往第三个陷阱
+            #             )
+            #         logger.info(_("已完成第三个陷阱."))
 
-                    StateDungeon([TargetInfo("position","左下",[508,1025])]) # 前往boss战门前
-                    setting._SYSTEMAUTOCOMBAT = False
-                    StateDungeon([TargetInfo("position","左下",[720,1025])]) # 前往boss战斗
-                    setting._SYSTEMAUTOCOMBAT = True
-                    StateDungeon([TargetInfo("stair_teleport","左上",[665,395])]) # 第四层出口
-                    FindCoordsOrElseExecuteFallbackAndWait("dungFlag","return",1)
-                    Press(FindCoordsOrElseExecuteFallbackAndWait("ReturnText",["leaveDung",[455,1200]],3.75)) # 回城
-                    # 3.75什么意思 正常循环是3秒 有4次尝试机会 因此3.75秒按一次刚刚好.
-                    Press(FindCoordsOrElseExecuteFallbackAndWait("City_RoyalCityLuknalia",["return",[1,1]],1)) # 回城
-                    FindCoordsOrElseExecuteFallbackAndWait("Inn",[1,1],1)
+            #         StateDungeon([TargetInfo("position","左下",[508,1025])]) # 前往boss战门前
+            #         setting._SYSTEMAUTOCOMBAT = False
+            #         StateDungeon([TargetInfo("position","左下",[720,1025])]) # 前往boss战斗
+            #         setting._SYSTEMAUTOCOMBAT = True
+            #         StateDungeon([TargetInfo("stair_teleport","左上",[665,395])]) # 第四层出口
+            #         FindCoordsOrElseExecuteFallbackAndWait("dungFlag","return",1)
+            #         Press(FindCoordsOrElseExecuteFallbackAndWait("ReturnText",["leaveDung",[455,1200]],3.75)) # 回城
+            #         # 3.75什么意思 正常循环是3秒 有4次尝试机会 因此3.75秒按一次刚刚好.
+            #         Press(FindCoordsOrElseExecuteFallbackAndWait("City_RoyalCityLuknalia",["return",[1,1]],1)) # 回城
+            #         FindCoordsOrElseExecuteFallbackAndWait("Inn",[1,1],1)
 
-                    costtime = time.time()-starttime
-                    runtimeContext._TOTALTIME = runtimeContext._TOTALTIME + costtime
-                    logger.info(
-                        _("第{a}次\"鸟剑\"完成. 该次花费时间{b:.2f}.".format(a=runtimeContext._COUNTERDUNG, b=costtime)),
-                        summary=True,
-                        summary_data=DefaultSummaryDict(),
-                        summary_events=dict(getattr(runtimeContext, "_EVENT_COUNTERS", {}) or {}),
-                    )
+            #         costtime = time.time()-starttime
+            #         runtimeContext._TOTALTIME = runtimeContext._TOTALTIME + costtime
+            #         logger.info(
+            #             _("第{a}次\"鸟剑\"完成. 该次花费时间{b:.2f}.".format(a=runtimeContext._COUNTERDUNG, b=costtime)),
+            #             summary=True,
+            #             summary_data=DefaultSummaryDict(),
+            #             summary_events=dict(getattr(runtimeContext, "_EVENT_COUNTERS", {}) or {}),
+            #         )
             case "repelEnemyForces":
                 if not setting.ACTIVE_REST:
                     logger.info(_("注意, \"休息间隔\"控制连续战斗多少次后回城. 当前未启用休息, 强制设置为1."))
