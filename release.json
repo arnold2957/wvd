@@ -1,8 +1,8 @@
 {
-  "release_date": "2026-12-19 16:13:36",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.3.9/wvd_3.3.9.7z",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.3.9",
-  "version": "3.3.9",
-  "md5": "0a52f5a063965a5134bae34d4b2d7c49",
-  "notes": "修复了每日任务流程无法从重启后继续的问题.\n修复了每日任务会点到通行证页面的问题."
+  "md5": "7951efc9fb744600a62e82eef1b345f1",
+  "release_date": "2026-12-21 13:47:44",
+  "notes": "修复了再次派遣的时候相关区域参数不正确的问题.\n修复了多次导入quest时chest任务会多次添加筛选区域的问题.\n统一了所有的楼层检测相关的代码.\n独立的图形检测函数现已移动到单独的vision文件中.",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.0/wvd_3.4.0.7z",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.0",
+  "version": "3.4.0"
 }
