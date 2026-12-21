@@ -1837,19 +1837,26 @@ def Factory():
 
         if target.startswith("stair"):
             logger.info(_("当前目标: 楼梯{a}".format(a=targetInfo.target)))
-            if CheckIf_StairName(screenImage, targetInfo.target):
+            floorResult = CheckIf_StairName(screenImage, targetInfo.target, save_on_failure = False)
+            if floorResult is True:
                 logger.info(_("楼层正确, 判定为已通过"))
                 return None
-            return targetInfo.roi
+            if floorResult is False:
+                return targetInfo.roi
+            logger.error(_("楼层判定失败: 模板不可用, 无法判断是否已到达楼层{a}.".format(a=targetInfo.target)))
+            raise KeyError(_("楼层模板不可用."))
 
         # 哈肯: targetInfo.roi 为期望楼层标识(如 stair_*)时先校验楼层
         floorKey = targetInfo.roi if (isinstance(targetInfo.roi, str) and targetInfo.roi.startswith("stair_")) else None
-        if not CheckIf_StairName(screenImage, floorKey):
+        floorResult = CheckIf_StairName(screenImage, floorKey)
+        if floorResult is False:
             logger.info(_("目前处于错误的楼层中, 可能是由于错误点击导致的, 开始全地图搜索哈肯."))
             pos = StateMap_FindSwipeClick(TargetInfo('harken', None, None))
             if pos is None:
                 pos = StateMap_FindSwipeClick(TargetInfo('Bharken', None, None))
             return pos
+        if floorResult is None:
+            logger.warning(_("楼层校验无法判定, 跳过楼层校验继续搜索哈肯."))
 
         pos = CheckIf(screenImage, targetInfo.target)
         if pos is not None:
@@ -1933,9 +1940,12 @@ def Factory():
             return None,"FAIL" # 发生了其他错误
 
         if quest._FloorCheck is not None:
-            if not CheckIf_StairName(map,quest._FloorCheck):
+            floorResult = CheckIf_StairName(map, quest._FloorCheck)
+            if floorResult is False:
                 logger.error("楼层错误.")
                 return None, "WRONGFLOOR"
+            if floorResult is None:
+                logger.warning(_("楼层检测无法判定, 跳过楼层检查."))
 
         try:
             searchResult = StateMap_FindSwipeClick(targetInfo)

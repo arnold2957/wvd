@@ -159,16 +159,23 @@ def CheckIf_ReachPosition(screenImage,targetInfo):
             logger.debug(_("已达到检测阈值."))
             return None 
     return position
-def CheckIf_StairName(screenImage, stairName):
+
+_STAIR_TEXT_NAME_LIST = []
+def CheckIf_StairName(screenImage, stairName, save_on_failure=True):
     """判断当前地图画面是否处于 stairName 对应楼层.
 
     stairName:
       - None / "" / [] -> True（不限制楼层）
       - str            -> 单个楼层标识模板
       - list[str]      -> 任一模板命中即 True
-    600x50 的楼层名文字模板走固定 ROI(150,65,600,50) 的灰度+Otsu 二值化误差比对;
+    返回三态:
+      - True  -> 确定处于目标楼层
+      - False -> 确定不在目标楼层（请求模板均可用且均未命中）
+      - None  -> 无法判定（截图无效、请求模板不可用等）
+    600x50 的楼层名文字模板走固定 ROI(150,65,600,50) 的灰度+Otsu 二值化误差比对,
+    且要求目标模板同时是所有楼层名模板中误差率最低的, 避免相似楼层名(如 R6/R9)误判;
     其它（如 stair_1/2/3 楼层标记图标）走整屏模板匹配.
-    匹配失败时保存截图.
+    确定匹配失败时按 save_on_failure 保存截图.
     """
     STAIR_NAME_TEXT_SIZE = (50, 600)      # 楼层名文字模板尺寸 (h, w)
     STAIR_NAME_TEXT_ROI = [[150, 65, 600, 50]]
@@ -177,6 +184,7 @@ def CheckIf_StairName(screenImage, stairName):
     STAIR_NAME_TEXT_CROP_RIGHT = 7
     STAIR_NAME_MATCH_THRESHOLD = 0.80
     STAIR_NAME_TEXT_ERROR_THRESHOLD = 0.1
+
     if not stairName:
         return True
     if isinstance(stairName, str):
@@ -187,96 +195,132 @@ def CheckIf_StairName(screenImage, stairName):
         return True
 
     if (screenImage is None) or (screenImage.size == 0) or (bool(np.all(screenImage == screenImage[0, 0]))):
-        logger.error(_("截图数据无效, 跳过楼层检测."))
-        return True
+        logger.error(_("截图数据无效, 无法判定楼层."))
+        return None
 
     screenshot = screenImage.copy()
 
-    templates = []
+    # 按模板类型分类: 楼层名文字模板 vs 楼层标记图标等其它模板
+    text_names = []
+    icon_templates = []
+    templateUnavailable = False
     for name in stairNames:
         try:
             template = LoadTemplateImage(name)
         except FileNotFoundError as e:
             logger.error(_("模板[{a}]加载失败: {b}, 跳过该模板.".format(a=name, b=e)))
+            templateUnavailable = True
             continue
-        templates.append((name, template))
+        if template is None:
+            templateUnavailable = True
+            continue
+        # stair_可能会有两种图片, 一种是固定位置的文本
+        if template.shape[:2] == STAIR_NAME_TEXT_SIZE:
+            text_names.append(name)
+        # 第二种是地图上的图标, 比如楼梯口.
+        else:
+            icon_templates.append((name, template))
 
-    # 文字比对所需的固定 ROI 只需计算一次
     search_area = None
-    screen_bin = None
-    if any(template.shape[:2] == STAIR_NAME_TEXT_SIZE for _, template in templates):
+    # 固定位置的文本
+    if text_names:
         search_area = CutRoI(screenshot, STAIR_NAME_TEXT_ROI)
         screen_gray = cv2.cvtColor(search_area, cv2.COLOR_BGR2GRAY) if search_area.ndim == 3 else search_area
         not_use, screen_bin = cv2.threshold(screen_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
-    best_rate = 1.0
-    best_name = None
-    best_stage = None           # "缩放前" 或 "缩放后"
+        # 所有可用楼层名文字模板只扫描一次, 用于相似模板间取最优匹配
+        if not _STAIR_TEXT_NAME_LIST:
+            roots = [ResourcePath(os.path.join(IMAGE_FOLDER, lang)) for lang in GetImageLanguageCandidates()]
+            roots.append(GetModPath(os.path.join("images")))
+            all_names = []
+            seen = set()
+            for root in roots:
+                if not os.path.isdir(root):
+                    continue
+                for path in sorted(glob.glob(os.path.join(root, "**", "stair*.png"), recursive=True)):
+                    name = os.path.relpath(path, root).replace(os.sep, "/")[:-4]
+                    if name in seen:
+                        continue
+                    seen.add(name)
+                    try:
+                        template = LoadTemplateImage(name)
+                    except FileNotFoundError:
+                        continue
+                    if template is not None and template.shape[:2] == STAIR_NAME_TEXT_SIZE:
+                        all_names.append(name)
+            _STAIR_TEXT_NAME_LIST.extend(all_names)
 
-    for name, template in templates:
-        if template.shape[:2] == STAIR_NAME_TEXT_SIZE:
-            # ---------- 楼层名文字模板: 固定 ROI 二值化逐像素比对 ----------
-            # 第一次比较: 缩放前
+        candidate_names = list(_STAIR_TEXT_NAME_LIST)
+        for name in text_names:
+            if name not in candidate_names:
+                candidate_names.append(name)
+
+        accepted_rates = {}
+        rival_min_rate = 1.0
+        rival_min_name = None
+        # 因为某个奇怪的bug文本会被缩放 所以要进行两种缩放尺度的对比
+        for name in candidate_names:
+            template = LoadTemplateImage(name)
             template_gray = cv2.cvtColor(template, cv2.COLOR_BGR2GRAY) if template.ndim == 3 else template
             not_use, template_bin = cv2.threshold(template_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
-            h = min(screen_bin.shape[0], template_bin.shape[0])
-            w = min(screen_bin.shape[1], template_bin.shape[1])
-            a = screen_bin[:h, :w]
-            b = template_bin[:h, :w]
-            rate_before = int(np.count_nonzero(a != b)) / a.size
-
-            # 第二次比较: 缩放后
-            th, tw = template.shape[:2]
+            th = template.shape[0]
             scaled = cv2.resize(template, (STAIR_NAME_TEXT_NEW_WIDTH, th), interpolation=cv2.INTER_LINEAR)
             scaled = scaled[:, STAIR_NAME_TEXT_CROP_LEFT:STAIR_NAME_TEXT_NEW_WIDTH - STAIR_NAME_TEXT_CROP_RIGHT]
             scaled_gray = cv2.cvtColor(scaled, cv2.COLOR_BGR2GRAY) if scaled.ndim == 3 else scaled
             not_use, scaled_bin = cv2.threshold(scaled_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
+            h = min(screen_bin.shape[0], template_bin.shape[0])
+            w = min(screen_bin.shape[1], template_bin.shape[1])
+            rate_before = int(np.count_nonzero(screen_bin[:h, :w] != template_bin[:h, :w])) / (h * w)
+
             h2 = min(screen_bin.shape[0], scaled_bin.shape[0])
             w2 = min(screen_bin.shape[1], scaled_bin.shape[1])
-            a2 = screen_bin[:h2, :w2]
-            b2 = scaled_bin[:h2, :w2]
-            rate_after = int(np.count_nonzero(a2 != b2)) / a2.size
+            rate_after = int(np.count_nonzero(screen_bin[:h2, :w2] != scaled_bin[:h2, :w2])) / (h2 * w2)
 
             if rate_after < rate_before:
-                name_best_rate = rate_after
-                name_best_stage = "缩放后"
+                rate, stage = rate_after, "缩放后"
             else:
-                name_best_rate = rate_before
-                name_best_stage = "缩放前"
+                rate, stage = rate_before, "缩放前"
 
-            if name_best_rate < best_rate:
-                best_rate = name_best_rate
-                best_name = name
-                best_stage = name_best_stage
+            if name in text_names:
+                accepted_rates[name] = (rate, stage)
+            elif rate < rival_min_rate:
+                rival_min_rate, rival_min_name = rate, name
 
-            if name_best_rate <= STAIR_NAME_TEXT_ERROR_THRESHOLD:
-                logger.debug(_("楼层名匹配成功: 模板[{n}], 阶段[{s}], 误差率{r:.2f}%.".format(
-                    n=name, s=name_best_stage, r=name_best_rate * 100)))
-                return True
+        if accepted_rates:
+            accepted_min_name = min(accepted_rates, key=lambda n: accepted_rates[n][0])
+            accepted_min_rate, accepted_min_stage = accepted_rates[accepted_min_name]
 
-            logger.debug(_("楼层名匹配失败: 模板[{n}], 阶段[{s}], 误差率{r:.2f}%, 超过阈值{c:.0f}%.".format(
-                n=name, s=name_best_stage, r=name_best_rate * 100, c=STAIR_NAME_TEXT_ERROR_THRESHOLD * 100)))
-        else:
-            # ---------- 其它楼层标识(如地图标记图标): 整屏模板匹配 ----------
-            pos, max_val = _check(screenshot, template)
-            logger.debug(_("楼层验证中, 目标楼层标识{a}, 匹配程度:{b:.2f}%".format(a=name, b=max_val * 100)))
-            if max_val > STAIR_NAME_MATCH_THRESHOLD:
-                logger.debug(_("楼层验证判定通过, 当前处于正确楼层."))
-                return True
+            if accepted_min_rate <= STAIR_NAME_TEXT_ERROR_THRESHOLD:
+                if rival_min_name is None or accepted_min_rate < rival_min_rate:
+                    logger.debug(_("楼层名匹配成功: 模板[{n}], 阶段[{s}], 误差率{r:.2f}%.".format(
+                        n=accepted_min_name, s=accepted_min_stage, r=accepted_min_rate * 100)))
+                    return True
 
-    # 全部未通过
-    if not templates:
-        logger.info(_("楼层验证失败: 没有可用的楼层标识模板."))
-    elif best_name is None:
-        logger.info(_("楼层验证失败: 目标{a}均未匹配.".format(a=stairNames)))
-    else:
-        logger.info(_("楼层名匹配失败: 最佳模板[{n}], 阶段[{s}], 误差率{r:.2f}%, 超过阈值{c:.0f}%.".format(
-            n=best_name, s=best_stage, r=best_rate * 100, c=STAIR_NAME_TEXT_ERROR_THRESHOLD * 100)))
-    if search_area is not None:
-        SaveImage(search_area, prefix="failed_floor_check")
-    SaveImage(screenshot, prefix="failed_floor_check_full")
+                logger.debug(_("楼层名匹配失败: 最佳目标[{n}]{r1:.2f}% 被同样或更相似的模板[{m}]{r2:.2f}% 否决.".format(
+                    n=accepted_min_name, r1=accepted_min_rate * 100, m=rival_min_name, r2=rival_min_rate * 100)))
+            else:
+                logger.debug(_("楼层名匹配失败: 最佳模板[{n}], 阶段[{s}], 误差率{r:.2f}%, 超过阈值{c:.0f}%.".format(
+                    n=accepted_min_name, s=accepted_min_stage, r=accepted_min_rate * 100, c=STAIR_NAME_TEXT_ERROR_THRESHOLD * 100)))
+
+    # 地图上的图标
+    for name, template in icon_templates:
+        pos, max_val = _check(screenshot, template)
+        logger.debug(_("楼层验证中, 目标楼层标识{a}, 匹配程度:{b:.2f}%".format(a=name, b=max_val * 100)))
+        if max_val > STAIR_NAME_MATCH_THRESHOLD:
+            logger.debug(_("楼层验证判定通过, 当前处于正确楼层."))
+            return True
+
+    if templateUnavailable or not (text_names or icon_templates):
+        logger.error(_("楼层验证无法判定: 目标{a}存在不可用的模板.".format(a=stairNames)))
+        return None
+
+    logger.info(_("楼层验证失败: 目标{a}未匹配.".format(a=stairNames)))
+    if save_on_failure:
+        if search_area is not None:
+            SaveImage(search_area, prefix="failed_floor_check")
+        SaveImage(screenshot, prefix="failed_floor_check_full")
     return False
 def CheckIf_fastForwardOff(screenImage):
     position = [240,1490]
