@@ -967,6 +967,16 @@
         "_TIPS":"请打上两个标记: 一个标记最终boss, 一个标记左路的物理路线."
     },
 
+    "RRT-Quest":{
+        "_TYPE":"quest",
+        "questName":"[任务]红岩宫-试炼",
+        "questName_en_US": "[Quest] Red Rock Temple",
+        "questCategory": "最新任务",
+        "questCategory_en_US": "WHATS NEW",
+        "info_map":"RRT/info_1",
+        "_TIPS":"请在红岩宫内层目标地点打上标记.\n请确保可以在工会接取红岩宫的任务."
+    },
+
     "7000G":{
         "questName":"[金币]7000G",
         "questName_en_US": "[Gold] 7000G",

@@ -626,6 +626,7 @@
     transform:translateY(8px) scale(.99);
     transition:transform .16s ease;
   }
+  .modal.modal-wide{width:min(900px,100%)}
   .modal-mask.show .modal{transform:none}
   .modal-head{padding:17px 18px 0;display:flex;align-items:flex-start;gap:10px}
   .modal-title{font-size:14px;font-weight:700;color:#1e2838;line-height:1.45}
@@ -641,6 +642,10 @@
   }
   .modal-body input:focus{
     border-color:#9db9ff;box-shadow:0 0 0 3px rgba(79,124,255,.12);
+  }
+  .modal-map{
+    display:block;max-width:100%;height:auto;margin-top:10px;
+    border-radius:10px;border:1px solid #e2e6ee;
   }
   .modal-foot{
     padding:15px 18px 16px;display:flex;justify-content:flex-end;gap:8px;
@@ -803,6 +808,7 @@
   body.dark .modal{background:#151c26;border-color:#2a3546;color:#dbe3ee;box-shadow:0 24px 60px rgba(0,0,0,.6)}
   body.dark .modal-title{color:#e6ebf2}
   body.dark .modal-body{color:#b7c2d0}
+  body.dark .modal-map{border-color:#2a3546}
 
   /* ===== 缩略模式 ===== */
   .compact-body{position:relative;display:none;padding:0;gap:0;background:#fff;align-items:stretch}
@@ -1840,7 +1846,7 @@
       const mask = document.createElement("div");
       mask.className = "modal-mask";
       const modal = document.createElement("div");
-      modal.className = "modal";
+      modal.className = "modal" + (opts.image ? " modal-wide" : "");
 
       const head = document.createElement("div");
       head.className = "modal-head";
@@ -1852,6 +1858,13 @@
       const body = document.createElement("div");
       body.className = "modal-body";
       body.textContent = opts.message || "";
+      if (opts.image) {
+        const img = document.createElement("img");
+        img.className = "modal-map";
+        img.src = opts.image;
+        img.alt = t("任务说明图片");
+        body.appendChild(img);
+      }
 
       let input = null;
       if (opts.input) {
@@ -1923,8 +1936,8 @@
     });
   }
 
-  function uiAlert(message, title) {
-    return uiDialog({ title: title || "提示", message: message, okText: "知道了", cancelText: null });
+  function uiAlert(message, title, image) {
+    return uiDialog({ title: title || "提示", message: message, image: image, okText: "知道了", cancelText: null });
   }
 
   function uiConfirm(message, title, danger) {
@@ -2182,9 +2195,9 @@
     if (!st || !st.ok) return;
     applyState(st, { plans: true });
     renderTargets();
-    if (st.tip) {
-      renderLog("SYS", t("任务提示：%s", st.tip));
-      await uiAlert(st.tip, "任务提示");
+    if (st.tip || st.tipImage) {
+      if (st.tip) renderLog("SYS", t("任务提示：%s", st.tip));
+      await uiAlert(st.tip || "", "任务提示", st.tipImage);
     }
   }
 

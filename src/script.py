@@ -148,6 +148,8 @@ class FarmQuest:
     _TYPE = None
     _RTT = None # Return To Town, 回程时执行的流程
     _TIPS = None
+    info_map = None
+    _INFO_MAP = None
 
     def __getattr__(self, name):
         # 当访问不存在的属性时，抛出AttributeError
@@ -2288,74 +2290,73 @@ def Factory():
                         logger.info(_("多次访问地图, 认为游戏卡死. 重启游戏."))
                         gameFrozen_StateMapCounter = 0
                         restartGame()
-                    ########### 不打开地图, 执行自动任务
-                    def startAuto():
-                        if targetInfoList[0] and (targetInfoList[0].target =="stay"):
-                            Sleep(2)
-                            return None
-                        
-                        if targetInfoList[0] and ((tar:=targetInfoList[0].target) in ["chest_auto","mark_auto", "leaveDung"]):
+                    ########### 执行当前任务点
+                    target = targetInfoList[0].target
+                    if target == "stay":
+                        Sleep(2)
+                        dungState, ifTargetPointComplete = None, None
+
+                    elif target in ["chest_auto","mark_auto","leaveDung"]:
+                        ########### 确保快捷菜单已打开
+                        lastscreen = ScreenShot()
+                        if CheckIf(lastscreen,"mapFlag") and (not CheckIf(lastscreen,"leaveDung",[[720,250,150,180]])):
+                            logger.info(_("地图已经打开."))
+                            PressReturn()
+                            Sleep(1)
                             lastscreen = ScreenShot()
 
-                            if CheckIf(lastscreen,"mapFlag") and (not CheckIf(lastscreen,"leaveDung",[[720,250,150,180]])):
-                                logger.info(_("地图已经打开."))
-                                PressReturn()
-                                Sleep(1)
-                                lastscreen = ScreenShot()
+                        if not CheckIf(lastscreen,"map_up_arrow",[[745, 402, 33, 30]]):
+                            logger.info("快捷菜单没有打开.")
+                            Press([762,346]) # 认为是没有展开菜单
+                            Sleep(2)
+                            lastscreen = ScreenShot()
 
-                            if not CheckIf(lastscreen,"map_up_arrow",[[745, 402, 33, 30]]):
-                                logger.info("快捷菜单没有打开.")
-                                Press([762,346]) # 认为是没有展开菜单
-                                Sleep(2)
-                                lastscreen = ScreenShot()
-                                if not CheckIf(lastscreen,"map_up_arrow",[[745, 402, 33, 30]]):
-                                    return None # 如果我们两次检测失败, 认为发生了异常
+                        if not CheckIf(lastscreen,"map_up_arrow",[[745, 402, 33, 30]]):
+                            # 如果我们两次检测失败, 认为发生了异常
+                            dungState, ifTargetPointComplete = None, None
 
-                            if tar == "chest_auto":
-                                if not CheckIf(MinusImage(lastscreen,90,90,90),"chest_auto_minus",[[811,340, 41, 30]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
-                                    logger.info('宝箱按钮不可用.')
-                                    return DungeonState.Map
-
-                            if tar == "mark_auto":
-                                if not CheckIf(MinusImage(lastscreen,90,90,90),"mark_auto_minus",[[728, 323, 66, 70]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
-                                    logger.info('自动移动按钮不可用.')
-                                    return DungeonState.Map
-
-                            Press(CheckIf(ScreenShot(),tar))
-                            Sleep(1)
-                                
-                            if tar in ["mark_auto","chest_auto"]:
-                                lastscreen = ScreenShot()
-                                if CheckIf(lastscreen,"NoChestCanBeFound") or CheckIf(lastscreen,"theRouteToTheDestinationCannotBeFound") or CheckIf(lastscreen, "nomarkerscanbefound"):
-                                    TargetPointComplete()
-                                    logger.info(_("退出自动搜索."))
-                                    return DungeonState.Dungeon
-                                lastscreen = ScreenShot()
-                                if CheckIf(lastscreen,"NoChestCanBeFound") or CheckIf(lastscreen,"theRouteToTheDestinationCannotBeFound") or CheckIf(lastscreen, "nomarkerscanbefound"):
-                                    TargetPointComplete()
-                                    logger.info(_("退出自动搜索."))
-                                    return DungeonState.Dungeon
-
-                            Sleep(1)
-                            Press(CheckIf(lastscreen,"resume")) # 立刻按一次resume 以兼容暴风雪场景.
-                            return StateMoving_CheckStop()
                         else:
-                            return DungeonState.Map
-                        
-                        return DungeonState.Map
+                            ########### 检查自动按钮是否可用
+                            buttonAvailable = True
+                            if target == "chest_auto" and not CheckIf(MinusImage(lastscreen,90,90,90),"chest_auto_minus",[[811,340, 41, 30]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
+                                logger.info('宝箱按钮不可用.')
+                                buttonAvailable = False
+                            if target == "mark_auto" and not CheckIf(MinusImage(lastscreen,90,90,90),"mark_auto_minus",[[728, 323, 66, 70]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
+                                logger.info('自动移动按钮不可用.')
+                                buttonAvailable = False
 
-                    dungState = startAuto()
-                    if (dungState != DungeonState.Map):
-                        # 只有在少数情况下再继续执行, 其他情况重新判定
-                        continue
-                    ########### 不是自动任务, 开始搜索
+                            if not buttonAvailable:
+                                dungState, ifTargetPointComplete = DungeonState.Map, None
 
-                    Sleep(1)
-                    Press([777,150])
-                    Sleep(1)
+                            else:
+                                ########### 执行自动任务
+                                Press(CheckIf(ScreenShot(),target))
+                                Sleep(1)
 
-                    dungState, ifTargetPointComplete = StateMapSearch(targetInfoList[0])
+                                autoFinished = False
+                                if target in ["mark_auto","chest_auto"]:
+                                    for underscore in range(2):
+                                        lastscreen = ScreenShot()
+                                        if CheckIf(lastscreen,"NoChestCanBeFound") or CheckIf(lastscreen,"theRouteToTheDestinationCannotBeFound") or CheckIf(lastscreen, "nomarkerscanbefound"):
+                                            autoFinished = True
+                                            break
 
+                                if autoFinished:
+                                    logger.info(_("退出自动搜索."))
+                                    dungState, ifTargetPointComplete = DungeonState.Dungeon, "DONE"
+                                else:
+                                    Sleep(1)
+                                    Press(CheckIf(lastscreen,"resume")) # 立刻按一次resume 以兼容暴风雪场景.
+                                    dungState, ifTargetPointComplete = StateMoving_CheckStop(), None
+
+                    else:
+                        ########### 执行非自动任务
+                        Sleep(1)
+                        Press([777,150])
+                        Sleep(1)
+                        dungState, ifTargetPointComplete = StateMapSearch(targetInfoList[0])
+
+                    ########### 任务完成 -> 弹出任务点
                     match ifTargetPointComplete:
                         case "DONE":
                             TargetPointComplete()
@@ -2376,7 +2377,7 @@ def Factory():
                     pendingCombatEvent =True
                     StateCombat()
                     dungState = None
-    def StateAcceptRequest(request: str, pressbias:list = [0,0]):
+    def StateAcceptRequest(request: str, pressbias:list = [0,0], dialogOption: str = None):
         FindCoordsOrElseExecuteFallbackAndWait("Inn",[1,1],1)
         StateInn()
         Press(FindCoordsOrElseExecuteFallbackAndWait("guildRequest",["guild",[1,1]],1))
@@ -2387,8 +2388,15 @@ def Factory():
         Sleep(2)
         pos = FindCoordsOrElseExecuteFallbackAndWait(request,["input swipe 150 200 150 250",[1,1]],1)
         if not CheckIf(ScreenShot(),"request_accepted",[[0,pos[1]-200,900,pos[1]+200]]):
-            FindCoordsOrElseExecuteFallbackAndWait(["Inn","guildRequest"],[[pos[0]+pressbias[0],pos[1]+pressbias[1]],"return","leave",[1,1]],1)
-            FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1]],1)
+            if dialogOption:
+                logger.info(_("接取任务后选择对话选项: {a}").format(a=dialogOption))
+                Press([pos[0]+pressbias[0],pos[1]+pressbias[1]])
+                Sleep(2)
+                FindCoordsOrElseExecuteFallbackAndWait(["Inn","guildRequest"],[dialogOption,"return","leave",[1,1]],1)
+                FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1]],1)
+            else:
+                FindCoordsOrElseExecuteFallbackAndWait(["Inn","guildRequest"],[[pos[0]+pressbias[0],pos[1]+pressbias[1]],"return","leave",[1,1]],1)
+                FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1]],1)
         else:
             logger.info(_("奇怪, 任务怎么已经接了."))
             FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1]],1)
@@ -3272,6 +3280,85 @@ def Factory():
                         summary_data=DefaultSummaryDict(),
                         summary_events=dict(getattr(runtimeContext, "_EVENT_COUNTERS", {}) or {}),
                     )
+            case "RRT-Quest":
+                while 1:
+                    if GlobalStopEvent.is_set():
+                        raise StopRequested()
+
+                    starttime = time.time()
+                    runtimeContext._COUNTERDUNG += 1
+
+                    logger.info(_("第一步: 重置任务..."))
+                    RestartableSequenceExecution(
+                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("cursedWheel",["ruins",[1,1]],1)),
+                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("RRT/Leap",["specialRequest",[1,1]],1)),
+                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("OK","leap",1)),
+                    )
+                    Sleep(10)
+
+                    logger.info(_("第二步: 前往王城工会..."))
+                    RestartableSequenceExecution(
+                        lambda: FindCoordsOrElseExecuteFallbackAndWait("guild",[1,1],1),
+                    )
+
+                    RRT_REQUEST_PRESS_BIAS = [421, 144]
+                    logger.info(_("第三步: 接取任务..."))
+                    RestartableSequenceExecution(
+                        lambda: StateAcceptRequest("RRT/Request",RRT_REQUEST_PRESS_BIAS,"RRT/GoToTemple"),
+                    )
+
+                    logger.info(_("第四步: 进入红岩宫入口..."))
+                    quest._EOT = [
+                        ["town","world"],
+                        ["worldmap","RRT/RRT","input swipe 200 500 20 500",[500,1100]],
+                        ["L1","RRT/entrance","RRT/RRT"]
+                    ]
+                    RestartableSequenceExecution(
+                        lambda: StateEoT()
+                    )
+
+                    logger.info(_("第五步: 自动标记并退出地下城..."))
+                    RestartableSequenceExecution(
+                        lambda: StateDungeon([
+                            TargetInfo("mark_auto")
+                        ])
+                    )
+
+                    logger.info(_("第六步: 点击屏幕直到出现\"戳一下\"..."))
+                    RestartableSequenceExecution(
+                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("RRT/poke",[450,600],0.5)),
+                    )
+                    Sleep(2)
+
+                    logger.info(_("第七步: 进入试炼之间"))
+                    RestartableSequenceExecution(
+                        lambda: StateDungeon([
+                            TargetInfo("RRT/stair_RRT_trial","右下",[660,1130]), # 传送阵 -> 不归赤岩宫 试炼之间
+                            TargetInfo("mark_auto"),
+                        ])
+                    )
+
+                    logger.info(_("左转..."))
+                    DeviceShell(f"input swipe 600 950 300 950")
+                    Sleep(1)
+
+                    quest._RTT = ["City_RoyalCityLuknalia","input swipe 500 1350 800 1350",[500,1100]]
+                    logger.info(_("第八步: 回城..."))
+                    RestartableSequenceExecution(
+                        lambda: FindCoordsOrElseExecuteFallbackAndWait("dungFlag",["return",[1,1]],1),
+                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("ReturnText",["leaveDung",[455,1200]],3.75)), # 复原哈肯
+                        # 3.75什么意思 正常循环是3秒 有4次尝试机会 因此3.75秒按一次刚刚好.
+                        lambda: TeleportFromDungeonToCity(*quest._RTT),
+                    )
+
+                    costtime = time.time()-starttime
+                    runtimeContext._TOTALTIME = runtimeContext._TOTALTIME + costtime
+                    logger.info(
+                        _("第{a}次\"红岩宫\"完成. \n该次花费时间{b:.2f}s.\n总计用时{c:.2f}s.\n平均用时{d:.2f}".format(a=runtimeContext._COUNTERDUNG,b=costtime, c=runtimeContext._TOTALTIME, d=runtimeContext._TOTALTIME/runtimeContext._COUNTERDUNG)),
+                        summary=True,
+                        summary_data=DefaultSummaryDict(),
+                        summary_events=dict(getattr(runtimeContext, "_EVENT_COUNTERS", {}) or {}),
+                    )
             case "lovesleep":
                 logger.info(_("开始睡觉."))
                 t = time.time()
@@ -3755,7 +3842,7 @@ def Factory():
                             Sleep(0.02)
                     DeviceShell(f"input motionevent UP 243 1200")
             case "test":
-                for _ in range(10):
+                for underscore in range(10):
                     Press([724, 1468])
                     Sleep(3)
                 pass

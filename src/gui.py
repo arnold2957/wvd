@@ -10,6 +10,7 @@
 窗口本身由 pywebview 创建, 因此不再依赖 tkinter 的主循环.
 """
 
+import base64
 import copy
 import ctypes
 import os
@@ -1487,18 +1488,41 @@ class ConfigPanelApp:
             # 选择新任务时, 与旧界面一致: 关闭任务专用配置并载入默认配置.
             self._switch_task_specific(False)
             tip = None
+            tip_image = None
             target_id = self.values.get("FARM_TARGET")
             if target_id:
                 try:
                     quest = LoadQuest(target_id)
                     tip = getattr(quest, "_TIPS", None) if quest else None
+                    info_map = (getattr(quest, "info_map", None) or getattr(quest, "_INFO_MAP", None)) if quest else None
+                    if info_map:
+                        info_map_path = str(info_map)
+                        if not info_map_path.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+                            info_map_path += ".png"
+                        mime = "image/png"
+                        if info_map_path.lower().endswith((".jpg", ".jpeg")):
+                            mime = "image/jpeg"
+                        elif info_map_path.lower().endswith(".webp"):
+                            mime = "image/webp"
+                        for info_map_candidate in (
+                            ResourcePath(os.path.join(IMAGE_FOLDER, LANGUAGE_GAME, info_map_path)),
+                            ResourcePath(os.path.join(IMAGE_FOLDER, "common", info_map_path)),
+                            GetModPath(os.path.join("images", info_map_path)),
+                            GetModPath(info_map_path),
+                        ):
+                            if os.path.isfile(info_map_candidate):
+                                with open(info_map_candidate, "rb") as image_file:
+                                    tip_image = f"data:{mime};base64," + base64.b64encode(image_file.read()).decode("ascii")
+                                break
                 except Exception:
                     tip = None
+                    tip_image = None
             if tip:
                 logger.info("\n\n########### TIPS #############\n\n%s\n\n##############################"
                             % tip)
         snap = self._snapshot_with_ok()
         snap["tip"] = tip
+        snap["tipImage"] = tip_image
         return snap
 
     # ------------------------------------------------------------------
