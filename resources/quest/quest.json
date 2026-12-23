@@ -977,6 +977,16 @@
         "_TIPS":"请在红岩宫内层目标地点打上标记.\n请确保可以在工会接取红岩宫的任务."
     },
 
+    "RRT-Quest-withoutFinalBoss":{
+        "_TYPE":"quest",
+        "questName":"[任务]红岩宫-试炼(不打尾王)",
+        "questName_en_US": "[Quest] Red Rock Temple (No Final Boss)",
+        "questCategory": "最新任务",
+        "questCategory_en_US": "WHATS NEW",
+        "info_map":"RRT/info_withoutFinalBoss",
+        "_TIPS":"请在红岩宫内层目标地点打上标记.\n请确保可以在工会接取红岩宫的任务.\n 注意: 该任务不打尾王不会完成任务, 而且会尝试修复哈肯, 存在被哈肯烧完所有火的可能性.\n 注意: 3F的标记位置和打尾王的标记位置不同."
+    },
+
     "7000G":{
         "questName":"[金币]7000G",
         "questName_en_US": "[Gold] 7000G",

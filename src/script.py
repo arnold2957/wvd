@@ -1508,6 +1508,18 @@ def Factory():
                 return pos
         return None
     def StateInn():
+        # 定时强制重启模拟器, 缓解长时间运行导致的内存泄漏.
+        if ShouldEmulatorRestart():
+            logger.info(_("距离上次重启模拟器已超过{a}小时, 强制重启模拟器.").format(a=setting.MAXIMUM_TIME_INTERVALS_BETWEEN_RESTARTING_EMU))
+            runtimeContext._CRASHCOUNTER = 0  # 计划内重启, 重置崩溃次数统计.
+            # restartGame 会重启模拟器并重新启动游戏, 最后抛出 RestartSignal.
+            # RestartableSequenceExecution 捕获后会重跑 lambda; 此时时间戳
+            # 已被刷新, ShouldEmulatorRestart() 返回 False, 不会重复重启.
+            RestartableSequenceExecution(
+                lambda: restartGame(force_restart_EMU=True)
+                if ShouldEmulatorRestart() else None)
+            # 模拟器重启后游戏回到标题界面, 先等待回到主城再继续后续流程.
+            FindCoordsOrElseExecuteFallbackAndWait("Inn", [1, 1], 1)
         if ShouldReassembleParty():
             ReassembleParty()
             interval = max(setting.RE_ASSEMBLE_PARTY_INTERVAL, 1)
@@ -2497,21 +2509,6 @@ def Factory():
                         logger.info(_("即将停止脚本..."))
                         break
                 case State.Inn:
-                    # 定时强制重启模拟器, 缓解长时间运行导致的内存泄漏.
-                    if ShouldEmulatorRestart():
-                        logger.info(_("距离上次重启模拟器已超过{a}小时, 强制重启模拟器.").format(a=setting.MAXIMUM_TIME_INTERVALS_BETWEEN_RESTARTING_EMU))
-                        runtimeContext._CRASHCOUNTER = 0  # 计划内重启, 重置崩溃次数统计.
-
-                        # restartGame 会重启模拟器并重新启动游戏, 最后抛出 RestartSignal.
-                        # RestartableSequenceExecution 捕获后会重跑 lambda; 此时时间戳
-                        # 已被刷新, ShouldEmulatorRestart() 返回 False, 不会重复重启.
-                        RestartableSequenceExecution(
-                            lambda: restartGame(force_restart_EMU=True)
-                            if ShouldEmulatorRestart() else None)
-
-                        # 模拟器重启后游戏回到标题界面, 重新做状态识别.
-                        state = None
-                        continue
                     RestartableSequenceExecution(
                         lambda:StateInn()
                         )
@@ -3280,7 +3277,8 @@ def Factory():
                         summary_data=DefaultSummaryDict(),
                         summary_events=dict(getattr(runtimeContext, "_EVENT_COUNTERS", {}) or {}),
                     )
-            case "RRT-Quest":
+            case "RRT-Quest" | "RRT-Quest-withoutFinalBoss":
+                without_final_boss = (setting.FARM_TARGET == "RRT-Quest-withoutFinalBoss")
                 while 1:
                     if GlobalStopEvent.is_set():
                         raise StopRequested()
@@ -3338,12 +3336,25 @@ def Factory():
                         ])
                     )
 
-                    logger.info(_("第八步: 回城..."))
-                    RestartableSequenceExecution(
-                        lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",[450, 1079],1),
-                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("requestCompleted",["guildFeatured","guildRequest","guild",[1,1]],1)), # 交任务
-                        lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1]],1),
-                    )
+                    if without_final_boss:
+                        logger.info(_("左转..."))
+                        DeviceShell(f"input swipe 600 950 300 950")
+                        Sleep(1)
+
+                        quest._RTT = ["City_RoyalCityLuknalia","input swipe 500 1350 800 1350",[500,1100]]
+                        logger.info(_("第八步: 回城..."))
+                        RestartableSequenceExecution(
+                            lambda: FindCoordsOrElseExecuteFallbackAndWait("dungFlag",["return",[1,1]],1),
+                            lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("ReturnText",["leaveDung",[455,1200]],0.5)), # 猛猛按
+                            lambda: TeleportFromDungeonToCity(*quest._RTT),
+                        )
+                    else:
+                        logger.info(_("第八步: 回城..."))
+                        RestartableSequenceExecution(
+                            lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",[450, 1079],1),
+                            lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("requestCompleted",["guildFeatured","guildRequest","guild",[1,1]],1)), # 交任务
+                            lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1]],1),
+                        )
 
                     costtime = time.time()-starttime
                     runtimeContext._TOTALTIME = runtimeContext._TOTALTIME + costtime
@@ -3353,6 +3364,11 @@ def Factory():
                         summary_data=DefaultSummaryDict(),
                         summary_events=dict(getattr(runtimeContext, "_EVENT_COUNTERS", {}) or {}),
                     )
+
+                    if StopAfterRunEvent.is_set():
+                        logger.info(_("本次执行完毕, 按设置停止任务."))
+                        GlobalStopEvent.set()
+                        raise StopRequested()
             case "lovesleep":
                 logger.info(_("开始睡觉."))
                 t = time.time()
