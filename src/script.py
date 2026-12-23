@@ -3315,23 +3315,24 @@ def Factory():
                         lambda: StateEoT()
                     )
 
-                    logger.info(_("第五步: 自动标记并退出地下城..."))
+                    logger.info(_("第五步: 前往石像处"))
                     RestartableSequenceExecution(
                         lambda: StateDungeon([
-                            TargetInfo("mark_auto")
+                            TargetInfo("position","右下",[608, 916])
                         ])
                     )
 
+                    PressReturn()
+
                     logger.info(_("第六步: 点击屏幕直到出现\"戳一下\"..."))
                     RestartableSequenceExecution(
-                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("RRT/poke",[450,600],0.5)),
+                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("RRT/poke",[450,600],1)),
                     )
                     Sleep(2)
 
                     logger.info(_("第七步: 进入试炼之间"))
                     RestartableSequenceExecution(
                         lambda: StateDungeon([
-                            TargetInfo("RRT/stair_RRT_trial","右下",[660,1130]), # 传送阵 -> 不归赤岩宫 试炼之间
                             TargetInfo("mark_auto"),
                         ])
                     )
@@ -3344,8 +3345,7 @@ def Factory():
                         quest._RTT = ["City_RoyalCityLuknalia","input swipe 500 1350 800 1350",[500,1100]]
                         logger.info(_("第八步: 回城..."))
                         RestartableSequenceExecution(
-                            lambda: FindCoordsOrElseExecuteFallbackAndWait("dungFlag",["return",[1,1]],1),
-                            lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("ReturnText",["leaveDung",[455,1200]],0.5)), # 猛猛按
+                            lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("openworldmap",["ReturnText","leaveDung",[455,1200]],0.5)), # 猛猛按
                             lambda: TeleportFromDungeonToCity(*quest._RTT),
                         )
                     else:
