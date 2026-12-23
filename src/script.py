@@ -3338,17 +3338,11 @@ def Factory():
                         ])
                     )
 
-                    logger.info(_("左转..."))
-                    DeviceShell(f"input swipe 600 950 300 950")
-                    Sleep(1)
-
-                    quest._RTT = ["City_RoyalCityLuknalia","input swipe 500 1350 800 1350",[500,1100]]
                     logger.info(_("第八步: 回城..."))
                     RestartableSequenceExecution(
-                        lambda: FindCoordsOrElseExecuteFallbackAndWait("dungFlag",["return",[1,1]],1),
-                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("ReturnText",["leaveDung",[455,1200]],3.75)), # 复原哈肯
-                        # 3.75什么意思 正常循环是3秒 有4次尝试机会 因此3.75秒按一次刚刚好.
-                        lambda: TeleportFromDungeonToCity(*quest._RTT),
+                        lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",[450, 1079],1),
+                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("requestCompleted",["guildFeatured","guildRequest","guild",[1,1]],1)), # 交任务
+                        lambda: FindCoordsOrElseExecuteFallbackAndWait("Inn",["return","leave",[1,1]],1),
                     )
 
                     costtime = time.time()-starttime
