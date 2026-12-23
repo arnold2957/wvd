@@ -1,8 +1,8 @@
 {
-  "notes": "现在定时重启功能已被强制包含在住宿流程中.\n新增了不打最后boss的红岩宫-试炼任务. 该任务会尝试修复哈肯, 存在被哈肯消耗所有火的可能性.",
-  "release_date": "2026-12-23 10:53:06",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.4/wvd_3.4.4.7z",
-  "version": "3.4.4",
-  "md5": "fdc1ba6c2ef4d72e9bd9fa3f5024ee47",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.4"
+  "md5": "abe9f8a552040c2f014c1216748e7b98",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.5/wvd_3.4.5.7z",
+  "notes": "调整了红岩宫1f的标记位置, 因为在红岩宫中死亡会从1f开始. 更改后, mark_auto可以处理所有情况.\n增加了戳一下的时间间隔, 以避免总的尝试时间小于重启的最短时间导致无限重启.\n修复了不打boss的试炼在修复哈肯后继续无限点击导致无法回城的问题.",
+  "release_date": "2026-12-23 16:20:35",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.5",
+  "version": "3.4.5"
 }
