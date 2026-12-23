@@ -1,8 +1,8 @@
 {
-  "version": "3.4.3",
-  "release_date": "2026-12-23 08:49:01",
-  "md5": "4b48d2e7eac1fb06a1bc07d1d72e14ee",
-  "notes": "现在赤岩宫-试炼改为击败最终boss并交还任务.\n总的任务时长大约在15分钟左右. 请开启特殊的定制战斗策略.",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.3",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.3/wvd_3.4.3.7z"
+  "notes": "现在定时重启功能已被强制包含在住宿流程中.\n新增了不打最后boss的红岩宫-试炼任务. 该任务会尝试修复哈肯, 存在被哈肯消耗所有火的可能性.",
+  "release_date": "2026-12-23 10:53:06",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.4/wvd_3.4.4.7z",
+  "version": "3.4.4",
+  "md5": "fdc1ba6c2ef4d72e9bd9fa3f5024ee47",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.4"
 }
