@@ -1,8 +1,8 @@
 {
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.6/wvd_3.4.6.7z",
-  "release_date": "2026-12-24 12:51:27",
-  "notes": "调整了红岩宫刷怪的回城时的拖动位置, 以避免进入其他洞窟.\n修复了进本流程中, 可能会提前进本并卡在L2环节的问题.",
-  "md5": "76f4017992d54a0f896bed422f4d9a06",
-  "version": "3.4.6",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.6"
+  "md5": "2451395b1e32618c6bfc79ef4fbc9413",
+  "release_date": "2026-12-24 15:10:33",
+  "notes": "修复了红岩宫试炼(不打boss)可能会在回城过程中卡住的问题.",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.7/wvd_3.4.7.7z",
+  "version": "3.4.7",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.7"
 }
