@@ -1,8 +1,8 @@
 {
-  "md5": "abe9f8a552040c2f014c1216748e7b98",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.5/wvd_3.4.5.7z",
-  "notes": "调整了红岩宫1f的标记位置, 因为在红岩宫中死亡会从1f开始. 更改后, mark_auto可以处理所有情况.\n增加了戳一下的时间间隔, 以避免总的尝试时间小于重启的最短时间导致无限重启.\n修复了不打boss的试炼在修复哈肯后继续无限点击导致无法回城的问题.",
-  "release_date": "2026-12-23 16:20:35",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.5",
-  "version": "3.4.5"
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.6/wvd_3.4.6.7z",
+  "release_date": "2026-12-24 12:51:27",
+  "notes": "调整了红岩宫刷怪的回城时的拖动位置, 以避免进入其他洞窟.\n修复了进本流程中, 可能会提前进本并卡在L2环节的问题.",
+  "md5": "76f4017992d54a0f896bed422f4d9a06",
+  "version": "3.4.6",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.6"
 }
