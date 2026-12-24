@@ -1615,10 +1615,12 @@ def Factory():
 
                     elif level in ("L1", "L2"):
                         FindCoordsOrElseExecuteFallbackAndWait(
-                            [entry[1],"dungFlag","GotoDung"],
+                            [entry[1],"dungFlag","GotoDung","ReturnText"],
                             entry[2] if len(entry) > 2 else [1, 1],
                             1,
                         )
+                        if CheckIf(ScreenShot(),"ReturnText"):
+                            PressReturn()
                         Press(CheckIf(ScreenShot(), entry[1]))
                         Sleep(1)
                         Press(CheckIf(ScreenShot(), "GotoDung"))

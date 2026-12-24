@@ -383,7 +383,7 @@
             ["worldmap","RRT/RRT","input swipe 200 500 20 500",[500,1100]],
             ["L1","RRT/entrance","RRT/RRT"]
         ],
-        "_RTT": ["City_RoyalCityLuknalia","input swipe 500 1350 800 1350",[500,1100]]
+        "_RTT": ["City_RoyalCityLuknalia","input swipe 795 1395 867 1395",[500,1100]]
     },
     
     "FFXI-1F-elite":{
