@@ -3344,10 +3344,12 @@ def Factory():
                         DeviceShell(f"input swipe 600 950 300 950")
                         Sleep(1)
 
-                        quest._RTT = ["City_RoyalCityLuknalia","input swipe 500 1350 800 1350",[500,1100]]
+                        quest._RTT = ["City_RoyalCityLuknalia","input swipe 795 1395 867 1395",[500,1100]]
                         logger.info(_("第八步: 回城..."))
                         RestartableSequenceExecution(
-                            lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("openworldmap",["ReturnText","leaveDung",[455,1200]],0.5)), # 猛猛按
+                            lambda: FindCoordsOrElseExecuteFallbackAndWait("openworldmap",["ReturnText","leaveDung",[455,1200]],0.5), # 猛猛按
+                        )
+                        RestartableSequenceExecution(
                             lambda: TeleportFromDungeonToCity(*quest._RTT),
                         )
                     else:

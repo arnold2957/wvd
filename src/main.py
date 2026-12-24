@@ -9,7 +9,7 @@ import sys
 import threading
 import time
 
-__version__ = '3.4.6'
+__version__ = '3.4.7'
 OWNER = "arnold2957"
 REPO = "wvd"
 
