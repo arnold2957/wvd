@@ -3359,15 +3359,23 @@ def Factory():
                     )
 
                     if without_final_boss:
+                        quest._RTT = ["City_RoyalCityLuknalia","input swipe 795 1395 867 1395",[500,1100]]
+                        logger.info(_("第八步: 回城..."))
+
                         logger.info(_("左转..."))
                         DeviceShell(f"input swipe 600 950 300 950")
                         Sleep(1)
 
-                        quest._RTT = ["City_RoyalCityLuknalia","input swipe 795 1395 867 1395",[500,1100]]
-                        logger.info(_("第八步: 回城..."))
-                        RestartableSequenceExecution(
-                            lambda: FindCoordsOrElseExecuteFallbackAndWait("openworldmap",["ReturnText","leaveDung",[449, 1132]],0.5), # 猛猛按
-                        )
+                        for underscore in range(40):
+                            Press([449, 1132])
+                            Sleep(0.1)
+
+                        Sleep(1)
+                        if not Press(CheckIf(ScreenShot(), "ReturnText")):
+                            RestartableSequenceExecution(
+                                lambda: FindCoordsOrElseExecuteFallbackAndWait("openworldmap",["ReturnText","leaveDung",[449, 1132]],0.5), # 猛猛按
+                            )
+
                         RestartableSequenceExecution(
                             lambda: TeleportFromDungeonToCity(*quest._RTT),
                         )

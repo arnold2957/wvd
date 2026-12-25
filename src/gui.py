@@ -1431,34 +1431,67 @@ class ConfigPanelApp:
     # ------------------------------------------------------------------
     # 任务定制配置
     # ------------------------------------------------------------------
+    @staticmethod
+    def _has_task_specific_config(target_id, raw_config=None):
+        if not target_id or target_id in ("GENERAL", "DEFAULT"):
+            return False
+        if raw_config is None:
+            raw_config = LoadRawConfigFromFile() or {}
+        return isinstance(raw_config.get(target_id), dict)
+
     def set_task_specific(self, enabled):
         with self._lock:
             self._save_internal()
             self._switch_task_specific(bool(enabled))
         return self._snapshot_with_ok()
 
-    def _switch_task_specific(self, enabled, save_at_end=True):
+    def _switch_task_specific(self, enabled, save_at_end=True, save_before=True):
         """切换默认 / 任务专用配置, 并把对应值载入当前界面状态."""
-        self._save_internal()
+        if save_before:
+            self._save_internal()
+
+        raw_config = LoadRawConfigFromFile() or {}
+        target_id = self.values.get("FARM_TARGET")
+        default_config = raw_config.get("DEFAULT")
+        if not isinstance(default_config, dict):
+            default_config = {}
+        specific_config = (
+            raw_config.get(target_id)
+            if self._has_task_specific_config(target_id, raw_config)
+            else {}
+        )
 
         if enabled:
-            task_config = LoadConfig("specific")
+            task_config = specific_config
         else:
-            task_config = LoadConfig("default")
+            task_config = default_config
 
         for category, attr_name, var_type, default_value in CONFIG_VAR_LIST:
-            if attr_name not in task_config:
+            if category == "GENERAL":
                 continue
+            if attr_name in task_config:
+                raw_val = task_config[attr_name]
+            elif attr_name in default_config:
+                raw_val = default_config[attr_name]
+            else:
+                raw_val = default_value
             self.values[attr_name] = self._coerce(
-                var_type, task_config[attr_name], default_value)
+                var_type, raw_val, default_value)
 
-        specific_config = LoadConfig("specific")
-        if specific_config.get("TASK_POINT_STRATEGY") is not None:
-            self.values["TASK_POINT_STRATEGY"] = self._normalize_task_point_strategy(
-                specific_config["TASK_POINT_STRATEGY"])
+        if enabled:
+            if specific_config.get("TASK_POINT_STRATEGY") is not None:
+                self.values["TASK_POINT_STRATEGY"] = self._normalize_task_point_strategy(
+                    specific_config["TASK_POINT_STRATEGY"])
+            else:
+                self.values["TASK_POINT_STRATEGY"] = {
+                    "overall_strategy": self.FULL_AUTO, "task_point": {}}
         else:
-            self.values["TASK_POINT_STRATEGY"] = {
-                "overall_strategy": self.FULL_AUTO, "task_point": {}}
+            if default_config.get("TASK_POINT_STRATEGY") is not None:
+                self.values["TASK_POINT_STRATEGY"] = self._normalize_task_point_strategy(
+                    default_config["TASK_POINT_STRATEGY"])
+            else:
+                self.values["TASK_POINT_STRATEGY"] = {
+                    "overall_strategy": self.FULL_AUTO, "task_point": {}}
 
         self.values["TASK_POINT_STRATEGY"] = self._normalize_task_point_strategy(
             self.values.get("TASK_POINT_STRATEGY"))
@@ -1484,11 +1517,16 @@ class ConfigPanelApp:
     def select_target(self, text):
         text = "" if text is None else str(text)
         with self._lock:
-            self.values["FARM_TARGET_TEXT"] = text
+            # 先把当前任务的改动保存回旧任务/默认配置, 避免切目标后覆盖新任务配置.
             self._normalize_values()
             self._save_internal()
-            # 选择新任务时, 与旧界面一致: 关闭任务专用配置并载入默认配置.
-            self._switch_task_specific(False)
+
+            self.values["FARM_TARGET_TEXT"] = text
+            self._normalize_values()
+            target_id = self.values.get("FARM_TARGET")
+            has_specific = self._has_task_specific_config(target_id)
+            # 切换到已有任务定制配置的任务时自动激活, 否则使用默认配置.
+            self._switch_task_specific(has_specific, save_before=False)
             tip = None
             tip_image = None
             target_id = self.values.get("FARM_TARGET")
