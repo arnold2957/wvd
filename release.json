@@ -1,8 +1,8 @@
 {
-  "md5": "05e33fbe6137fba76e36cf2baf881747",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.8",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.8/wvd_3.4.8.7z",
-  "notes": "红岩宫试炼: 现在如果第五步提前出现\"戳一下\"选项, 会直接点击并跳过第六步.\n红岩宫试炼: 调整了修复哈肯时的点击位置, 避免在修复哈肯的同时误点归还.\n现在0火切换任务时, 会同步修改摘要的背景颜色.\n现在可以设置游戏重启前的等待时间.\n删除了ui界面的一些无用元素.",
-  "version": "3.4.8",
-  "release_date": "2026-12-25 09:21:49"
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.9",
+  "release_date": "2026-12-25 12:44:51",
+  "notes": "为英文版红岩宫添加了缺失的识别图片.\n红岩宫试炼: 调整了修复哈肯的操作, 现在会连续快速点击哈肯.\n现在如果切换到的任务已有定制配置文件, 会自动激活并使用该定制配置.",
+  "version": "3.4.9",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.9/wvd_3.4.9.7z",
+  "md5": "1bb62c21d86254cc9193fcd7a5705fc1"
 }
