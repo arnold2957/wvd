@@ -111,7 +111,7 @@
   .eyebrow{font-size:9.5px;letter-spacing:2px;color:#8a94a8;font-weight:700;margin-bottom:5px}
   .main-title{font-size:21px;font-weight:700;margin:0;letter-spacing:.3px;color:#17202e}
   .main-desc{font-size:12px;color:#77839a;margin:5px 0 0;line-height:1.55;max-width:560px}
-  .current-task{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:9px;font-size:10.5px;color:#8b96a9;min-width:0}
+  .current-task{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:9px;min-height:20px;font-size:10.5px;color:#8b96a9;min-width:0}
   .current-task .k{flex:0 0 auto;letter-spacing:.4px}
   .task-badge{
     flex:0 0 auto;display:inline-flex;align-items:center;height:20px;padding:0 8px;
@@ -120,8 +120,8 @@
   }
   .task-badge.off{background:#f3f3f3;border-color:#e2e6ee;color:#7b879b}
   .current-task .v{
-    display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-    padding:2px 8px;border-radius:6px;background:#eef3ff;color:#3f68d9;font-weight:600;
+    display:block;height:20px;line-height:20px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    padding:0 8px;border-radius:6px;background:#eef3ff;color:#3f68d9;font-weight:600;
   }
   .header-chips{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px}
   .chip.log-toggle{display:none;cursor:pointer;font-family:inherit;transition:.15s}
@@ -132,8 +132,6 @@
     font-size:10.5px;padding:5px 9px;border-radius:999px;
     background:#fff;border:1px solid #e3e8f1;color:#5c6a83;white-space:nowrap;
   }
-  .chip.status.ready{color:#157f45;background:#effbf4;border-color:#d3f2e0}
-  .chip.status.running{color:#a35a05;background:#fff8eb;border-color:#fbe7c2}
   .chip.status.unset{color:#d64545;background:#fff1f1;border-color:#f7d4d4}
 
   .content{flex:1;overflow-y:auto;padding:16px 26px 24px;scroll-behavior:smooth;scrollbar-gutter:stable}
@@ -419,6 +417,15 @@
   }
   .summarypane.state-new::before{background:#3f6ee8}
   .summarypane.state-changed::before{background:#d99a2b}
+  .summarypane.mode-digging{background:#fff4e5;border-top-color:#f5d7a8}
+  .summarypane.mode-gold{background:#effbf4;border-top-color:#d3f2e0}
+  .summarypane.mode-fishing{background:#eef3ff;border-top-color:#cfdcff}
+  .summarypane.mode-digging.state-changed::before{background:#d99a2b}
+  .summarypane.mode-gold.state-changed::before{background:#1f9d57}
+  .summarypane.mode-fishing.state-changed::before{background:#3f6ee8}
+  .summarypane.mode-digging .sum-state.state-changed{background:#fff4e5;color:#a15c00;border-color:#e8bf7c}
+  .summarypane.mode-gold .sum-state.state-changed{background:#effbf4;color:#157f45;border-color:#a9dec0}
+  .summarypane.mode-fishing .sum-state.state-changed{background:#eef3ff;color:#3f68d9;border-color:#bfd2ff}
   .summary-head{
     display:grid;grid-template-columns:minmax(0,1fr) auto;
     align-items:center;gap:12px;margin-bottom:9px;
@@ -689,8 +696,6 @@
   body.dark .task-badge.off{background:#1b2330;border-color:#2a3546;color:#8b99ab}
   body.dark .chip{background:#151c26;border-color:#2a3546;color:#9aa7b8}
   body.dark .chip.log-toggle:hover{background:#1f2a3a;border-color:#35435a;color:#9db9ff}
-  body.dark .chip.status.ready{background:#12301f;border-color:#1f5c3a;color:#4ade80}
-  body.dark .chip.status.running{background:#33260f;border-color:#5c451f;color:#f5b45a}
   body.dark .chip.status.unset{background:#3a1a1a;border-color:#5e2a2a;color:#f87171}
   body.dark .card{background:#151c26;border-color:#263140;box-shadow:none}
   body.dark .card-title{color:#e6ebf2}
@@ -784,6 +789,12 @@
   body.dark .ll.sys .m{color:#8b99ab}
   body.dark .log-close:hover{background:#3a1a1a;color:#f87171}
   body.dark .summarypane{background:#151c26;border-top-color:#263140}
+  body.dark .summarypane.mode-digging{background:#33260f;border-top-color:#5c451f}
+  body.dark .summarypane.mode-gold{background:#12301f;border-top-color:#1f5c3a}
+  body.dark .summarypane.mode-fishing{background:#1b2a44;border-top-color:#35435a}
+  body.dark .summarypane.mode-digging .sum-state.state-changed{background:#33260f;color:#f5b45a;border-color:#7a5a26}
+  body.dark .summarypane.mode-gold .sum-state.state-changed{background:#12301f;color:#4ade80;border-color:#2a7d4e}
+  body.dark .summarypane.mode-fishing .sum-state.state-changed{background:#1b2a44;color:#9db9ff;border-color:#3d598a}
   body.dark .summary-task{color:#c3ccd9}
   body.dark .summary-title{color:#9aa7b8}
   body.dark .sum-time{color:#e6ebf2}
@@ -990,7 +1001,7 @@
           <div class="current-task">
             <span class="k">当前任务</span>
             <span class="v" id="currentTaskText">未选择</span>
-            <span class="task-badge off" id="taskCustomBadge">任务定制配置 · 未启用</span>
+            <span class="task-badge" id="taskCustomBadge" style="display:none">任务定制配置 · 已启用</span>
           </div>
         </div>
         <div class="header-chips">
@@ -998,7 +1009,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
             运行日志
           </button>
-          <span class="chip status ready" id="statusChip"><span id="statusText">就绪</span></span>
+          <span class="chip status unset" id="statusChip" style="display:none"><span id="statusText">未设置</span></span>
         </div>
       </div>
 
@@ -1446,6 +1457,14 @@
           <div class="card">
             <div class="card-head">
               <div class="card-title">容错阈值</div>
+            </div>
+            <div class="row">
+              <div class="label">重启游戏前等待
+                <small>触发重启前先等待指定秒数，0 表示不等待。</small>
+              </div>
+              <div class="control">
+                <span class="inline-num"><input type="number" id="waitBeforeRestartTime" data-config="WAIT_BEFORE_RESTART_TIME" data-numeric="1" min="0" max="3600"> 秒</span>
+              </div>
             </div>
             <div class="row">
               <div class="label">游戏启动后等待
@@ -2048,6 +2067,7 @@
     MAX_TRY_LIMIT: (v) => { const el = $("#maxTryLimit"); if (el) el.value = v == null ? 25 : v; },
     MAX_CRASH_LIMIT: (v) => { const el = $("#maxCrashLimit"); if (el) el.value = v == null ? 10 : v; },
     STARTUP_WAIT_TIME: (v) => { const el = $("#startupWaitTime"); if (el) el.value = v == null ? 10 : v; },
+    WAIT_BEFORE_RESTART_TIME: (v) => { const el = $("#waitBeforeRestartTime"); if (el) el.value = v == null ? 0 : v; },
     ACTIVE_RESTART_EMU: (v) => { const el = $("#restartEmuEnabled"); if (el) el.checked = !!v; },
     MAXIMUM_TIME_INTERVALS_BETWEEN_RESTARTING_EMU: (v) => { const el = $("#restartEmuInterval"); if (el) el.value = v == null ? 6 : v; },
   };
@@ -2122,7 +2142,8 @@
     const on = !!(state && state.taskSpecific);
     const badge = $("#taskCustomBadge");
     if (badge) {
-      badge.textContent = on ? "任务定制配置 · 已启用" : "任务定制配置 · 未启用";
+      badge.style.display = on ? "" : "none";
+      badge.textContent = "任务定制配置 · 已启用";
       badge.classList.toggle("off", !on);
       badge.classList.toggle("task-badge-on", on);
     }
@@ -2787,16 +2808,14 @@
     applyEvents({});
   }
 
-  function updateStatusChip(running) {
+  function updateStatusChip() {
     const chip = $("#statusChip");
     const text = $("#statusText");
     if (!chip || !text) return;
-    const isRunning = typeof running === "boolean" ? running : !!(state && state.running);
     const hasEmu = !!(state && state.values && state.values.EMU_PATH);
-    chip.classList.toggle("running", isRunning);
-    chip.classList.toggle("ready", !isRunning && hasEmu);
-    chip.classList.toggle("unset", !isRunning && !hasEmu);
-    text.textContent = isRunning ? "运行中" : (hasEmu ? "就绪" : "未设置");
+    chip.style.display = hasEmu ? "none" : "";
+    chip.classList.toggle("unset", !hasEmu);
+    text.textContent = "未设置";
   }
 
   function setRunningUI(running, startedAt) {
@@ -2810,7 +2829,7 @@
       karmaSelect.disabled = !!running;
       karmaSelect.title = running ? "脚本运行中不可修改，停止后可调整" : "";
     }
-    updateStatusChip(!!running);
+    updateStatusChip();
 
     if (runTimer) {
       clearInterval(runTimer);
@@ -2855,6 +2874,7 @@
       const r = await call("start_quest");
       if (r && r.ok) {
         state.running = true;
+        setSummaryMode(null);
         setRunningUI(true, r.startedAt);
       }
     }
@@ -2905,6 +2925,20 @@
   }
 
   /* ================= 事件轮询 ================= */
+  function setSummaryMode(target) {
+    const pane = $("#logSummary");
+    if (!pane) return;
+    const t = String(target || "").toLowerCase();
+    pane.classList.remove("mode-digging", "mode-gold", "mode-fishing");
+    if (t === "ffxi-org") {
+      pane.classList.add("mode-digging");
+    } else if (t === "7000g") {
+      pane.classList.add("mode-gold");
+    } else if (t === "fishing") {
+      pane.classList.add("mode-fishing");
+    }
+  }
+
   function showSummaryState(kind, ms) {
     const pane = $("#logSummary");
     if (!pane) return;
@@ -2951,6 +2985,7 @@
         toast("更新完成，应用即将重启");
         break;
       case "task_switched":
+        setSummaryMode(ev.target);
         showSummaryState("changed", 6000);
         if (ev.message) toast(ev.message);
         // 与旧界面一致: 只更新“当前任务”的显示, 不改动已保存的任务选择.

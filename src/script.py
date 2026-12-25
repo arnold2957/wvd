@@ -70,6 +70,7 @@ CONFIG_VAR_LIST = [
             ["TEMPLATE",   "MAX_TRY_LIMIT",                         tk.IntVar,     25],
             ["TEMPLATE",   "MAX_CRASH_LIMIT",                       tk.IntVar,     10],
             ["TEMPLATE",   "STARTUP_WAIT_TIME",                     tk.IntVar,     10],
+            ["TEMPLATE",   "WAIT_BEFORE_RESTART_TIME",              tk.IntVar,     0],
             ["TEMPLATE",   "REST_INTERVEL",                         tk.IntVar,     1],
             ["TEMPLATE",   "ACTIVE_CSC",                            tk.BooleanVar, True],
             ["TEMPLATE",   "BYPASS_THE_WALL",                       tk.BooleanVar, False],
@@ -826,6 +827,11 @@ def Factory():
         if not skip_screenshot:
             logger.info(_("进行重启前截图..."))
             SaveImage(ScreenShot())
+
+        wait_before_restart = max(0, int(setting.WAIT_BEFORE_RESTART_TIME or 0))
+        if wait_before_restart > 0:
+            logger.info(_("重启游戏前等待 {a} 秒...").format(a=wait_before_restart))
+            Sleep(wait_before_restart)
 
         package_name = "jp.co.drecom.wizardry.daphne"
 
@@ -3317,20 +3323,33 @@ def Factory():
                         lambda: StateEoT()
                     )
 
+                    poked = False
+                    def _poke_callback(option):
+                        nonlocal poked
+                        if option == "RRT/poke":
+                            poked = True
+
+                    quest._SPECIALDIALOGOPTION = ["RRT/poke"]
+                    quest._SPECIALDIALOGOPTION_CALLBACK = _poke_callback
                     logger.info(_("第五步: 前往石像处"))
                     RestartableSequenceExecution(
                         lambda: StateDungeon([
                             TargetInfo("position","右下",[608, 916])
                         ])
                     )
+                    quest._SPECIALDIALOGOPTION = None
+                    quest._SPECIALDIALOGOPTION_CALLBACK = None
 
-                    PressReturn()
+                    if not poked:
+                        PressReturn()
 
-                    logger.info(_("第六步: 点击屏幕直到出现\"戳一下\"..."))
-                    RestartableSequenceExecution(
-                        lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("RRT/poke",[450,600],1)),
-                    )
-                    Sleep(2)
+                        logger.info(_("第六步: 点击屏幕直到出现\"戳一下\"..."))
+                        RestartableSequenceExecution(
+                            lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("RRT/poke",[450,600],1)),
+                        )
+                        Sleep(2)
+                    else:
+                        logger.info(_("第五步已完成\"戳一下\", 跳过第六步."))
 
                     logger.info(_("第七步: 进入试炼之间"))
                     RestartableSequenceExecution(
@@ -3347,7 +3366,7 @@ def Factory():
                         quest._RTT = ["City_RoyalCityLuknalia","input swipe 795 1395 867 1395",[500,1100]]
                         logger.info(_("第八步: 回城..."))
                         RestartableSequenceExecution(
-                            lambda: FindCoordsOrElseExecuteFallbackAndWait("openworldmap",["ReturnText","leaveDung",[455,1200]],0.5), # 猛猛按
+                            lambda: FindCoordsOrElseExecuteFallbackAndWait("openworldmap",["ReturnText","leaveDung",[449, 1132]],0.5), # 猛猛按
                         )
                         RestartableSequenceExecution(
                             lambda: TeleportFromDungeonToCity(*quest._RTT),

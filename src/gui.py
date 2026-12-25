@@ -1043,6 +1043,8 @@ class ConfigPanelApp:
         self.values["MAX_CRASH_LIMIT"] = max(10, _to_int(self.values.get("MAX_CRASH_LIMIT"), 10))
         self.values["STARTUP_WAIT_TIME"] = max(
             1, min(120, _to_int(self.values.get("STARTUP_WAIT_TIME"), 10)))
+        self.values["WAIT_BEFORE_RESTART_TIME"] = max(
+            0, min(3600, _to_int(self.values.get("WAIT_BEFORE_RESTART_TIME"), 0)))
 
         # 显示文本 -> 任务 ID. 找不到时保持 None, 与旧界面一致.
         target_text = self.values.get("FARM_TARGET_TEXT") or ""
