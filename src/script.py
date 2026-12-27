@@ -3355,6 +3355,7 @@ def Factory():
                     RestartableSequenceExecution(
                         lambda: StateDungeon([
                             TargetInfo("mark_auto"),
+                            TargetInfo("mark_auto"),
                         ])
                     )
 
@@ -3883,10 +3884,21 @@ def Factory():
                             Sleep(0.02)
                     DeviceShell(f"input motionevent UP 243 1200")
             case "test":
-                for underscore in range(10):
-                    Press([724, 1468])
-                    Sleep(3)
-                pass
+                DeviceShell("input tap 657 985")
+                Sleep(1)
+                DeviceShell("input tap 100 1500")
+                Sleep(1)
+                DeviceShell("input tap 100 1500")
+                Sleep(1)
+                DeviceShell("input tap 100 1500")
+                Sleep(1)
+                DeviceShell("input tap 250 1500")
+                Sleep(1)
+                for us in range(10):
+                    DeviceShell("input swipe 795 1395 867 1395")
+                    Sleep(1)
+                    DeviceShell("input tap 500 1100")
+                    Sleep(1)
                     
         ##########################
         if setting._FINISHINGCALLBACK:
