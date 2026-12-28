@@ -2337,17 +2337,13 @@ def Factory():
 
                         else:
                             ########### 检查自动按钮是否可用
-                            buttonAvailable = True
                             if target == "chest_auto" and not CheckIf(MinusImage(lastscreen,90,90,90),"chest_auto_minus",[[811,340, 41, 30]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
                                 logger.info('宝箱按钮不可用.')
-                                buttonAvailable = False
-                            if target == "mark_auto" and not CheckIf(MinusImage(lastscreen,90,90,90),"mark_auto_minus",[[728, 323, 66, 70]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
+                                dungState, ifTargetPointComplete = DungeonState.Map, "DONE"
+                            elif target == "mark_auto" and not CheckIf(MinusImage(lastscreen,90,90,90),"mark_auto_minus",[[728, 323, 66, 70]]): # 在亮度下降90的情况下看看还能否匹配按钮. 如果按钮是灰的, 此时会不可见.
                                 logger.info('自动移动按钮不可用.')
-                                buttonAvailable = False
-
-                            if not buttonAvailable:
-                                dungState, ifTargetPointComplete = DungeonState.Map, None
-
+                                logger.info(_("退出自动搜索."))
+                                dungState, ifTargetPointComplete = DungeonState.Dungeon, "DONE"
                             else:
                                 ########### 执行自动任务
                                 Press(CheckIf(ScreenShot(),target))
