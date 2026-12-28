@@ -1,8 +1,8 @@
 {
-  "notes": "修复了因王城无法识别导致误入花洞的问题. 注意误入花洞的根源仍不明朗, 可能还会出现类似情况.\n修复了赤岩宫试炼(打boss)中, 若在对话时恰好点击了自动标记, 会误判为已结束尾王战斗从而卡死在尾王战斗的问题.",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.10/wvd_3.4.10.7z",
-  "release_date": "2026-12-27 16:42:44",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.10",
-  "md5": "a3417b0617bc31b89e868e3d7adf1a25",
-  "version": "3.4.10"
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.11/wvd_3.4.11.7z",
+  "notes": "重新截取了北川和鸟洞的楼层图片, 以优化因清晰度不足可能导致的无限循环问题.\n现在当自动移动按钮或宝箱按钮不可用时, 会认为当前检查点已完成并尝试退出地下城.",
+  "version": "3.4.11",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.11",
+  "md5": "2fdee03c7cf0310b70235ee235c36b01",
+  "release_date": "2026-12-28 08:04:47"
 }
