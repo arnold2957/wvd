@@ -1,8 +1,8 @@
 {
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.11/wvd_3.4.11.7z",
-  "notes": "重新截取了北川和鸟洞的楼层图片, 以优化因清晰度不足可能导致的无限循环问题.\n现在当自动移动按钮或宝箱按钮不可用时, 会认为当前检查点已完成并尝试退出地下城.",
-  "version": "3.4.11",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.11",
-  "md5": "2fdee03c7cf0310b70235ee235c36b01",
-  "release_date": "2026-12-28 08:04:47"
+  "version": "3.4.12",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.12",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.12/wvd_3.4.12.7z",
+  "notes": "新增了基于检测设备震动的钓鱼模式(测试版本).\n修复了喜欢睡觉任务无法睡觉的问题, 并且现在该任务会默认使用最高等级的套房.\n修复了可能无法识别战士的陵庙的问题.",
+  "release_date": "2026-12-29 09:25:04",
+  "md5": "69fa93e307337bb7e8051b20bf0c0d57"
 }
