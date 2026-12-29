@@ -1513,6 +1513,18 @@ def Factory():
             if pos:=CheckIf(screen,combat, [[0,0,150,80]]):
                 return pos
         return None
+    def SleepTime(force_royal = False):
+        logger.info(_("休息时间到!"))
+        FindCoordsOrElseExecuteFallbackAndWait("Economy", ["Inn","Stay",[1,1]],2)
+        if (setting.ACTIVE_ROYALSUITE_REST or force_royal) and CheckIf(ScreenShot(),"royalsuite"):
+            FindCoordsOrElseExecuteFallbackAndWait("OK",["Inn","Stay","royalsuite",[1,1]],2)
+        else:
+            FindCoordsOrElseExecuteFallbackAndWait("OK",["Inn","Stay","Economy",[1,1]],2)
+        
+        FindCoordsOrElseExecuteFallbackAndWait("Stay",["OK",[299,1464]],2)
+        PressReturn()
+        runtimeContext.NEED_RECOVER_WHEN_REST = True
+
     def StateInn():
         # 定时强制重启模拟器, 缓解长时间运行导致的内存泄漏.
         if ShouldEmulatorRestart():
@@ -1543,16 +1555,7 @@ def Factory():
         elif ((runtimeContext._COUNTERDUNG-1) % (max(setting.REST_INTERVEL,1)) != 0):
             logger.info(_("还有许多地下城要刷. 面具男, 现在还不能休息哦."))
         else:
-            logger.info(_("休息时间到!"))
-            FindCoordsOrElseExecuteFallbackAndWait("Economy", ["Inn","Stay",[1,1]],2)
-            if setting.ACTIVE_ROYALSUITE_REST and CheckIf(ScreenShot(),"royalsuite"):
-                FindCoordsOrElseExecuteFallbackAndWait("OK",["Inn","Stay","royalsuite",[1,1]],2)
-            else:
-                FindCoordsOrElseExecuteFallbackAndWait("OK",["Inn","Stay","Economy",[1,1]],2)
-            
-            FindCoordsOrElseExecuteFallbackAndWait("Stay",["OK",[299,1464]],2)
-            PressReturn()
-            runtimeContext.NEED_RECOVER_WHEN_REST = True
+            SleepTime()
     def StateEoT():
         runtimeContext._RESUMEAVAILABLE = False
 
@@ -3404,7 +3407,7 @@ def Factory():
                     if GlobalStopEvent.is_set():
                         raise StopRequested()
                     RestartableSequenceExecution(
-                            lambda:StateInn()
+                            lambda:SleepTime(force_royal=True)
                             )
                     if GlobalStopEvent.is_set():
                         raise StopRequested()
@@ -3656,7 +3659,7 @@ def Factory():
                             summary_events=dict(getattr(runtimeContext, "_EVENT_COUNTERS", {}) or {}),
                         )
                         break
-            case "fishing":
+            case "fishing" | "fishing-vibrator":
                 start_time = time.time()
                 t = time.time()
                 total_time = 0
@@ -3773,6 +3776,23 @@ def Factory():
                     RestartableSequenceExecution(
                         lambda: Press(FindCoordsOrElseExecuteFallbackAndWait("fishing/startfishing",["mapFlag", "input swipe 450 900 450 600", [450,500]],1))
                         )
+                seen_vibrations = None
+                def DetectBite_Bobber(scn):
+                    fishbobber, img = Fishing_DetectBobber(CutRoI(scn,[[250,500,400,600]]))
+                    logger.debug(fishbobber)
+                    return fishbobber == []
+                def DetectBite_Vibrator(scn):
+                    nonlocal seen_vibrations
+                    raw = DeviceShell("dumpsys vibrator_manager")
+                    records = {l.strip() for l in raw.splitlines() if "jp.co.drecom.wizardry.daphne" in l and "effect" in l}
+                    if seen_vibrations is None:
+                        seen_vibrations = records
+                        return False
+                    new_records = records - seen_vibrations
+                    seen_vibrations = records
+                    return bool(new_records)
+
+                DetectBite = DetectBite_Vibrator if setting.FARM_TARGET == "fishing-vibrator" else DetectBite_Bobber
                 ################
                 while 1:
                     tick += 1
@@ -3820,6 +3840,7 @@ def Factory():
                         Sleep(1)
                         logger.info("下杆!")
                         DeviceShell(f"input swipe 400 1200 450 1250 4000")
+                        seen_vibrations = None
                         t = time.time()
                         Sleep(10)
                         continue
@@ -3830,13 +3851,11 @@ def Factory():
                             failed_fishing += 1
                             Press(pos)
                             Sleep(5)
-                        fishbobber, img = Fishing_DetectBobber(CutRoI(scn,[[250,500,400,600]]))
-                        # SaveImage(img)
-                        logger.debug(fishbobber)
-                        if fishbobber == []:
+                        if DetectBite(scn):
                             logger.info("拉杆!")
                             DeviceShell(f"input swipe 450 700 450 50 100")
                             Sleep(3) # 拉杆动画大约2秒动作和0.2秒冷却
+                            seen_vibrations = None
                         else:
                             if tick % 15 == 0:
                                 logger.info("等待着猎物...")

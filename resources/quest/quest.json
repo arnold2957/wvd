@@ -921,6 +921,15 @@
         "_TIPS": "目前已支持回城拿鱼饵等功能.\n但请注意:\n只会拿去仓库中存在的鱼饵, 脚本不会购买鱼饵.\n目前只支持从主城和钓鱼界面启动. 其他界面无法使用.\n\nReturning to town to fetch bait is now supported.\nNote the following:\nOnly bait already in storage is used; the script will not buy bait.\nThis task can currently only be started from the main city or the fishing interface; other screens will not work."
     },
 
+    "fishing-vibrator":{
+        "questName":"钓鱼(震动版/测试)",
+        "questName_en_US": "Fishing (Vibrator/Test)",
+        "questCategory": "最新任务",
+        "questCategory_en_US": "WHATS NEW",
+        "_TYPE":"quest",
+        "_TIPS": "测试版本, 使用系统震动状态(dumpsys vibrator_manager)检测咬钩.\n不一定对所有设备可用.\n目前已支持回城拿鱼饵等功能.\n但请注意:\n只会拿去仓库中存在的鱼饵, 脚本不会购买鱼饵.\n目前只支持从主城和钓鱼界面启动. 其他界面无法使用.\n\nTest version: detects fish bites via system vibration state (dumpsys vibrator_manager).\nMay not work on all devices.\nReturning to town to fetch bait is now supported.\nNote the following:\nOnly bait already in storage is used; the script will not buy bait.\nThis task can currently only be started from the main city or the fishing interface; other screens will not work."
+    },
+
     "LMG-GT":{
         "_TYPE":"dungeon",
         "questName":"[骨头]炉壶灵庙(王都出发)",
