@@ -591,6 +591,26 @@
         ],
         "_TIPS":"该任务从第四章出发.\nThis quest departs from Chapter 4, Deepsnow Hinterlands."
     },
+    
+    "HSR-3F":{
+        "_TYPE":"dungeon",
+        "questName":"[宝箱]药师洞3f宝箱(硬币/大羽虫酒)",
+        "questName_en_US": "[Chest] Healers' Settlement 3F",
+        "questCategory": "任务洞窟",
+        "questCategory_en_US": "Request Caves",
+        "_TARGETINFOLIST":[
+            ["chest_auto"],
+            ["position","左上",[720,652]]
+        ],
+        "_EOT":
+        [
+            ["town","world"],
+            ["worldmap","HSR/HSR","input swipe 400 400 500 500"],
+            ["L1","HSR/AGMM3F"],
+            ["L2","HSR/AGMM3F"]
+        ],
+        "_TIPS":"该任务从第四章出发.\nThis quest departs from Chapter 4, Deepsnow Hinterlands."
+    },
 
     "IWO":{
         "_TYPE":"dungeon",

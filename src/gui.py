@@ -338,12 +338,8 @@ def _clear_runtime_motw():
     return ClearMotw(paths)
 
 
-def _load_changelog():
-    """读取版本更新说明 (CHANGES_LOG.md) 中最新版本的一段, 用于启动弹窗.
-
-    与发布通报 (notify.py) 保持一致: 取第一个 "###" 标题到第一个空行
-    之间的内容, 而不是整份更新日志.
-    """
+def _read_changelog_raw():
+    """读取完整的 CHANGES_LOG.md 原文; 找不到时返回空字符串."""
     if getattr(sys, "frozen", False):
         base_dir = os.path.dirname(os.path.abspath(sys.executable))
     else:
@@ -352,14 +348,25 @@ def _load_changelog():
         os.path.join(base_dir, "CHANGES_LOG.md"),
         os.path.join(os.getcwd(), "CHANGES_LOG.md"),
     ]
-    text = ""
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(os.path.join(meipass, "CHANGES_LOG.md"))
     for path in dict.fromkeys(os.path.abspath(p) for p in candidates):
         try:
             with open(path, "r", encoding="utf-8-sig") as f:
-                text = f.read()
-            break
+                return f.read()
         except OSError:
             continue
+    return ""
+
+
+def _load_changelog():
+    """读取版本更新说明 (CHANGES_LOG.md) 中最新版本的一段, 用于启动弹窗.
+
+    与发布通报 (notify.py) 保持一致: 取第一个 "###" 标题到第一个空行
+    之间的内容, 而不是整份更新日志.
+    """
+    text = _read_changelog_raw()
     if not text:
         return ""
 
@@ -370,6 +377,44 @@ def _load_changelog():
     body = text[header.end():header.end() + end.start()] if end else text[header.end():]
     lines = [line.rstrip() for line in body.splitlines() if line.strip()]
     return "\n".join([header.group(1).strip(), *lines])
+
+
+def _parse_changelog(text):
+    """将 CHANGES_LOG.md 解析为结构化列表, 供前端渲染全部更新日志."""
+    versions = []
+    known_issues = []
+    section = ""
+    current = None
+    for raw_line in (text or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        m_h2 = re.match(r"^##[ \t]+(.+?)[ \t]*$", line)
+        if m_h2:
+            section = m_h2.group(1).strip()
+            current = None
+            continue
+        m_h3 = re.match(r"^###[ \t]+(.+?)[ \t]*$", line)
+        if m_h3:
+            current = {
+                "version": m_h3.group(1).strip(),
+                "latest": len(versions) == 0,
+                "items": [],
+            }
+            versions.append(current)
+            continue
+        cleaned = re.sub(r"\\([._*])", r"\1", line)
+        cleaned = re.sub(r"^[-*]\s+", "", cleaned)
+        if current is not None:
+            current["items"].append(cleaned)
+        elif "已知问题" in section:
+            known_issues.append(cleaned)
+    return {"versions": versions, "knownIssues": known_issues}
+
+
+def _load_full_changelog():
+    """读取并解析完整的更新日志."""
+    return _parse_changelog(_read_changelog_raw())
 
 
 def _netfx_release():
@@ -713,6 +758,9 @@ class WebBridge:
     # ---- 其他 ----
     def open_url(self, url):
         return self._app.open_url(url)
+
+    def get_changelog(self):
+        return self._app.get_changelog()
 
     def download_update(self):
         return self._app.download_update()
@@ -1661,6 +1709,15 @@ class ConfigPanelApp:
             return {"ok": False, "error": "empty url"}
         webbrowser.open(str(url))
         return {"ok": True}
+
+    def get_changelog(self):
+        data = _load_full_changelog()
+        return {
+            "ok": True,
+            "current": self.version,
+            "versions": data["versions"],
+            "knownIssues": data["knownIssues"],
+        }
 
     def download_update(self):
         if self._download_cb is None:
