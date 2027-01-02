@@ -1,8 +1,8 @@
 {
-  "notes": "新年快乐!\n优化了ui界面.\n添加了新任务: 药种古迹3f, 可以刷酒. 来源[@小本本].\n在战斗策略中添加了新角色: sp莉娜, sp尤尔萨, 无名游侠.",
-  "version": "3.5.0",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.5.0",
-  "md5": "f94b994e18bffb87c4edd1114027d283",
-  "release_date": "2027-01-02 06:46:36",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.5.0/wvd_3.5.0.7z"
+  "notes": "修复了进入战斗时长时间黑屏+遇到奇袭, 会被判定为善恶, 然后因为条件不足导致脚本终止的问题.\n修复了无法识别水王女的问题.",
+  "md5": "456d72d08e2f9059b333bb6189a76026",
+  "release_date": "2027-01-02 07:11:08",
+  "version": "3.5.1",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.5.1",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.5.1/wvd_3.5.1.7z"
 }
