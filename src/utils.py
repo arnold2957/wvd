@@ -479,9 +479,10 @@ def reflectImage(folder, lang=LANGUAGE_GAME):
 DIALOG_OPTION_IMAGE_LIST = reflectImage('dialogueChoices')
 
 # 只扫描 common 目录: resources/images/common/spellskill/char/*.png
+CHAR_IMAGE_LIST = reflectImage(os.path.join('spellskill', 'char'), lang='common')
 CHAR_LIST = sorted(list({
     img.split('_')[0]
-    for img in reflectImage(os.path.join('spellskill', 'char'), lang='common')
+    for img in CHAR_IMAGE_LIST
 }))
 
 CHAR_DISPLAY_TO_ID = {_(c): c for c in CHAR_LIST}

@@ -1385,9 +1385,9 @@ def Factory():
                         logger.info(_("看起来你没有选择任何0火的替代选项. 那么就等两个小时吧."), summary=True)
                         Sleep(7300)
                         restartGame()
-                if CheckIf(screen,"ambush") or CheckIf(screen,"ignore"):
+                if CheckIf(screen,"ambush",[[0,300,900,900]]) or CheckIf(screen,"ignore",[[0,300,900,900]]):
                     SaveImage(screen)
-                    if not (CheckIf(screen,"ambush") and CheckIf(screen,"ignore")):
+                    if not (CheckIf(screen,"ambush",[[0,300,900,900]]) and CheckIf(screen,"ignore",[[0,300,900,900]])):
                         logger.error(_("错误. 无法进行善恶切换. 只能匹配善恶选项其中之一. 请确保画质设置为\"中\"(速度优先)."))
                         SaveImage(screen,prefix="善恶")
                         raise TaskAborted
@@ -1409,14 +1409,14 @@ def Factory():
                     # 开始维持
                     if karma_adjust_remaining == 0:
                         # 选择伏击, 该改动会造成善恶-2, 因此需要在未来+2
-                        Press(CheckIf(screen,"ambush"))
+                        Press(CheckIf(screen,"ambush",[[0,300,900,900]]))
                         new_str = "+2"
                     elif karma_adjust_remaining < 0:
-                        Press(CheckIf(screen,"ambush"))
+                        Press(CheckIf(screen,"ambush",[[0,300,900,900]]))
                         num = karma_adjust_remaining + 2
                         new_str = f"+{num}" if num >= 0 else str(num)
                     else:
-                        Press(CheckIf(screen,"ignore"))
+                        Press(CheckIf(screen,"ignore",[[0,300,900,900]]))
                         new_str = f"+{karma_adjust_remaining - 1}"
 
                     logger.info(_("已经进行善恶值调整. {a} 剩余尚未进行的善恶变化: {b}").format(
@@ -1817,16 +1817,15 @@ def Factory():
             base_id = role_var if role_var in CHAR_LIST else CHAR_DISPLAY_TO_ID.get(role_var)
             if not base_id:
                 continue
-            for candidate in [base_id, base_id + "_sp", base_id + "_alt"]:
-                # 构造图片完整路径并检查是否存在
-                img_path = os.path.join(IMAGE_FOLDER, "common","spellskill", "char", f"{candidate}.png")
-                full_path = ResourcePath(img_path)
-                if os.path.exists(full_path):
-                    match_rate = CheckHow(scn, f"spellskill/char/{candidate}", [[87,55,73,51]])
-                    if match_rate > highest_match_rate:
-                        highest_match_rate = match_rate
-                        target_skill = skill
-                        logger.debug(_("最佳 {a}, {b}".format(a=candidate, b=highest_match_rate)))
+            for candidate in (
+                img for img in CHAR_IMAGE_LIST
+                if img == base_id or img.startswith(base_id + "_")
+            ):
+                match_rate = CheckHow(scn, f"spellskill/char/{candidate}", [[87,55,73,51]])
+                if match_rate > highest_match_rate:
+                    highest_match_rate = match_rate
+                    target_skill = skill
+                    logger.debug(_("最佳 {a}, {b}".format(a=candidate, b=highest_match_rate)))
         logger.debug(f"匹配时间 {time.time() - t}")
 
         # 4. 判断匹配率是否达标
