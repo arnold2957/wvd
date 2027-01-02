@@ -1,8 +1,8 @@
 {
-  "version": "3.4.12",
-  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.4.12",
-  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.4.12/wvd_3.4.12.7z",
-  "notes": "新增了基于检测设备震动的钓鱼模式(测试版本).\n修复了喜欢睡觉任务无法睡觉的问题, 并且现在该任务会默认使用最高等级的套房.\n修复了可能无法识别战士的陵庙的问题.",
-  "release_date": "2026-12-29 09:25:04",
-  "md5": "69fa93e307337bb7e8051b20bf0c0d57"
+  "notes": "新年快乐!\n优化了ui界面.\n添加了新任务: 药种古迹3f, 可以刷酒. 来源[@小本本].\n在战斗策略中添加了新角色: sp莉娜, sp尤尔萨, 无名游侠.",
+  "version": "3.5.0",
+  "release_notes": "https://github.com/arnold2957/wvd/releases/tag/3.5.0",
+  "md5": "f94b994e18bffb87c4edd1114027d283",
+  "release_date": "2027-01-02 06:46:36",
+  "download_url": "https://github.com/arnold2957/wvd/releases/download/3.5.0/wvd_3.5.0.7z"
 }
